@@ -32,7 +32,9 @@ export async function GET(_req: Request, { params }: { params: { token: string }
     // Fichier externe (URL) → tel quel ; fichier dans le stockage privé → lien signé temporaire.
     let url: string = product.file_path;
     if (!/^https?:\/\//i.test(url)) {
-      const { data: signed, error: sErr } = await admin.storage.from("product-files").createSignedUrl(url, 300);
+      const { data: signed, error: sErr } = await admin.storage
+        .from("product-files")
+        .createSignedUrl(url, 300, { download: true });
       if (sErr || !signed?.signedUrl) {
         return NextResponse.json({ error: "FILE_UNAVAILABLE", message: sErr?.message }, { status: 500 });
       }

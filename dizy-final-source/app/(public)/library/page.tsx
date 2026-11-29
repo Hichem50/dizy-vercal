@@ -29,8 +29,16 @@ export default function LibraryPage() {
     setMsg("");
     const res = await fetch("/api/download/" + token);
     const d = await res.json().catch(() => null);
-    if (res.ok && d?.url) window.open(d.url, "_blank");
-    else setMsg(lang === "ar" ? "تعذّر التحميل." : "Téléchargement indisponible.");
+    if (res.ok && d?.url) {
+      window.location.href = d.url;
+    } else {
+      setMsg(
+        d?.message ||
+          (lang === "ar"
+            ? "الملف غير متاح. تأكّد أن البائع رفع ملف المنتج، أو تواصل مع الدعم."
+            : "Fichier indisponible. Vérifiez que le vendeur a bien téléversé le fichier, ou contactez le support.")
+      );
+    }
   }
 
   const statusLabel = (s: string) =>
