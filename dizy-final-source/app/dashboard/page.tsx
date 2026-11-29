@@ -62,9 +62,10 @@ export default function Dashboard() {
     };
   }, []);
   const [sub, setSub] = useState<Sub>("none");
+  const [subLoaded, setSubLoaded] = useState(false);
   const [exp, setExp] = useState(0);
   const [rnp, setRnp] = useState(false);
-  const [store, setStore] = useState({ name: "Dizy Store", user: "dizy", desc: "", m: 0, acct: "1234" });
+  const [store, setStore] = useState({ name: "", user: "", desc: "", m: 0, acct: "" });
   const [toast, setToast] = useState("");
   const [me, setMe] = useState<{ fullName: string | null; email: string } | null>(null);
 
@@ -73,6 +74,14 @@ export default function Dashboard() {
     fetch("/api/me")
       .then((r) => r.json())
       .then((d) => { if (d?.user) setMe({ fullName: d.user.fullName, email: d.user.email }); })
+      .catch(() => {});
+  }, []);
+
+  // Charge la boutique réelle du vendeur (nom, slug, description).
+  useEffect(() => {
+    fetch("/api/store")
+      .then((r) => r.json())
+      .then((d) => { if (d?.store) setStore((s) => ({ ...s, name: d.store.name || s.name, user: d.store.slug || s.user, desc: d.store.description || s.desc })); })
       .catch(() => {});
   }, []);
 
@@ -86,7 +95,8 @@ export default function Dashboard() {
         if (d?.status) setSub(mapSubStatus(d.status));
         if (d?.expiresAt) setExp(new Date(d.expiresAt).getTime());
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => { if (on) setSubLoaded(true); });
     return () => { on = false; };
   }, []);
 
@@ -101,6 +111,7 @@ export default function Dashboard() {
   }
 
   function subChip() {
+    if (!subLoaded) return <span className="chip mu">…</span>;
     const c = { none: "mu", pending: "wa", active: "ok", expiring: "er" }[sub];
     return <span className={"chip " + c}>{t.subStatus[sub]}</span>;
   }
@@ -113,6 +124,9 @@ export default function Dashboard() {
   }
 
   function SubCard() {
+    if (!subLoaded) return (
+      <div className="card"><div className="row"><h2 style={{ fontSize: 17 }}>{t.sub}</h2>{subChip()}</div><span className="k">…</span></div>
+    );
     return (
       <div className="card">
         <div className="row"><h2 style={{ fontSize: 17 }}>{t.sub}</h2>{subChip()}</div>
@@ -158,6 +172,7 @@ export default function Dashboard() {
   }
 
   function Banner() {
+    if (!subLoaded) return null;
     if (sub === "active") return null;
     if (sub === "expiring")
       return <div className="card bar"><div><b>{t.subStatus.expiring}</b><div className="k">{t.remind.replace("{d}", String(days()))}</div></div>{rnp ? <span className="chip wa">{t.pendingPay}</span> : <button className="btn" onClick={() => setPage("activate")}>{t.renew}</button>}</div>;
@@ -173,6 +188,7 @@ export default function Dashboard() {
 
   function content() {
     if (page === "activate") return <Activate />;
+    if (LOCK.includes(page) && !subLoaded) return <div className="card"><div className="empty">{I("clock")}<b>…</b></div></div>;
     if (LOCK.includes(page) && !live) return <Paywall />;
     switch (page) {
       case "overview":
@@ -245,12 +261,21 @@ export default function Dashboard() {
         return (<>
           <Head title={t.nav[7]} btn={<Link className="btn o" href="/shop">{I("store")}{t.shopView}</Link>} />
           <div className="two">
-            <form className="card dform" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); setStore({ name: String(f.get("name")), user: String(f.get("user")), desc: String(f.get("desc")), m: Number(f.get("m")), acct: String(f.get("acct")) }); flash(t.saved); }}>
+            <form key={store.name + "|" + store.user} className="card dform" onSubmit={async (e) => {
+              e.preventDefault();
+              const f = new FormData(e.currentTarget);
+              const name = String(f.get("name") || "").trim();
+              const description = String(f.get("desc") || "");
+              const res = await fetch("/api/store", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, description }) });
+              const d = await res.json().catch(() => null);
+              if (res.ok && d?.store) { setStore((s) => ({ ...s, name: d.store.name, user: d.store.slug, desc: d.store.description || "" })); flash(t.saved); }
+              else { flash(d?.message || d?.error || "Erreur"); }
+            }}>
               <label className="full">{t.sName}<input name="name" required maxLength={60} defaultValue={store.name} /></label>
-              <label>{t.sUser}<span className="sfx" dir="ltr"><span>dizy.store/</span><input name="user" required pattern="[a-z0-9-]{3,30}" defaultValue={store.user} /></span></label>
+              <label>{t.sUser}<span className="sfx" dir="ltr"><span>dizy.store/</span><input name="user" readOnly dir="ltr" value={store.user || "—"} /></span></label>
               <label className="full">{t.sDesc}<textarea name="desc" defaultValue={store.desc} style={{ minHeight: 90 }} /></label>
               <label>{t.sMethod}<select name="m" defaultValue={store.m}>{t.methods.map((m, i) => <option key={i} value={i}>{m}</option>)}</select></label>
-              <label>{t.sAcct}<input name="acct" required inputMode="numeric" pattern="[0-9]{4,}" dir="ltr" defaultValue={store.acct} /><small>{t.sAcctH}</small></label>
+              <label>{t.sAcct}<input name="acct" inputMode="numeric" dir="ltr" defaultValue={store.acct} /><small>{t.sAcctH}</small></label>
               <div className="full"><button className="btn" type="submit">{t.save}</button></div>
             </form>
             <SubCard />
@@ -326,19 +351,24 @@ export default function Dashboard() {
         <nav>
           {PAGES.map((p, i) => (
             <button key={p} aria-current={page === p ? "page" : undefined} onClick={() => { setPage(p); if (p !== "products") setAdding(false); }}>
-              {I(ICN[i])}{t.nav[i]}{LOCK.includes(p) && !live ? <span className="lk2">{I("lock")}</span> : null}
+              {I(ICN[i])}{t.nav[i]}{LOCK.includes(p) && subLoaded && !live ? <span className="lk2">{I("lock")}</span> : null}
             </button>
           ))}
         </nav>
         <div className="sub-side">
           <div className="row"><b>{t.sub}</b>{subChip()}</div>
-          {live ? <span className="k">{t.exp} {fdate(exp)}</span> : <button className="btn s" onClick={() => setPage("activate")}>{sub === "pending" ? t.pendingPay : t.activate}</button>}
+          {!subLoaded ? <span className="k">…</span> : live ? <span className="k">{t.exp} {fdate(exp)}</span> : <button className="btn s" onClick={() => setPage("activate")}>{sub === "pending" ? t.pendingPay : t.activate}</button>}
         </div>
       </aside>
       <div style={{ minWidth: 0 }}>
         <div className="dhead">
           <div className="tools">
-            <Link className="btn o s" href="/">{I("store")}{t.site}</Link>
+            {me ? (
+              <span style={{ display: "flex", alignItems: "center", gap: 8, marginInlineEnd: 4 }}>
+                <span style={{ width: 30, height: 30, flex: "none", borderRadius: "50%", background: "var(--tint)", color: "var(--pk)", display: "grid", placeItems: "center", fontWeight: 700, fontSize: 13 }}>{(me.fullName || me.email)[0]?.toUpperCase()}</span>
+                <b style={{ fontSize: 13 }}>{me.fullName || me.email.split("@")[0]}</b>
+              </span>
+            ) : null}
             <div className="seg" role="group" aria-label="Langue / اللغة">
               <button aria-pressed={lang === "fr"} onClick={() => setLang("fr")}>FR</button>
               <button aria-pressed={lang === "ar"} onClick={() => setLang("ar")}>AR</button>
