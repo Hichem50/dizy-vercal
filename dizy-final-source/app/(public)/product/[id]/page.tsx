@@ -22,6 +22,7 @@ export default function ProductPage() {
   const { lang, t, money } = useLang();
   const { items, add } = useCart();
   const [buying, setBuying] = useState(false);
+  const [sending, setSending] = useState(false);
   const [omsg, setOmsg] = useState("");
   const [oerr, setOerr] = useState("");
 
@@ -101,16 +102,39 @@ export default function ProductPage() {
             <form className="col" onSubmit={async (e) => {
               e.preventDefault();
               setOerr(""); setOmsg("");
-              const f = new FormData(e.currentTarget);
-              const res = await fetch("/api/orders", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ productId: view!.id, method: f.get("method"), reference: f.get("ref") }),
-              });
-              const d = await res.json().catch(() => null);
-              if (res.ok) { setBuying(false); setOmsg(lang === "ar" ? "تم إرسال طلبك — في انتظار تأكيد الإدارة، ثم يظهر رابط التحميل في مكتبتك." : "Commande envoyée — en attente de confirmation ; le lien de téléchargement apparaîtra dans votre bibliothèque."); }
-              else if (res.status === 401) { setOerr(lang === "ar" ? "سجّل الدخول أولاً للشراء." : "Connectez-vous pour acheter."); }
-              else { setOerr(d?.message || d?.error || "Erreur"); }
+              const form = e.currentTarget;
+              const f = new FormData(form);
+              const receipt = f.get("receipt");
+              if (!(receipt instanceof File) || receipt.size === 0) {
+                setOerr(lang === "ar" ? "أرفق صورة وصل الدفع." : "Veuillez joindre l'image du reçu de paiement.");
+                return;
+              }
+              setSending(true);
+              try {
+                // 1) upload the receipt image (private bucket)
+                const up = new FormData();
+                up.append("file", receipt);
+                up.append("kind", "receipt");
+                const ur = await fetch("/api/upload", { method: "POST", body: up });
+                const ud = await ur.json().catch(() => null);
+                if (!ur.ok || !ud?.path) {
+                  if (ur.status === 401) { setOerr(lang === "ar" ? "سجّل الدخول أولاً للشراء." : "Connectez-vous pour acheter."); }
+                  else { setOerr(ud?.message || ud?.error || (lang === "ar" ? "تعذّر رفع الوصل." : "Échec du téléversement du reçu.")); }
+                  return;
+                }
+                // 2) create the order with the receipt path
+                const res = await fetch("/api/orders", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ productId: view!.id, method: f.get("method"), reference: f.get("ref"), receiptPath: ud.path }),
+                });
+                const d = await res.json().catch(() => null);
+                if (res.ok) { setBuying(false); setOmsg(lang === "ar" ? "تم إرسال طلبك — في انتظار تأكيد الإدارة، ثم يظهر رابط التحميل في مكتبتك." : "Commande envoyée — en attente de confirmation ; le lien de téléchargement apparaîtra dans votre bibliothèque."); }
+                else if (res.status === 401) { setOerr(lang === "ar" ? "سجّل الدخول أولاً للشراء." : "Connectez-vous pour acheter."); }
+                else { setOerr(d?.message || d?.error || "Erreur"); }
+              } finally {
+                setSending(false);
+              }
             }}>
               <label>{lang === "ar" ? "طريقة الدفع" : "Méthode de paiement"}
                 <select name="method" required defaultValue="CCP">
@@ -121,9 +145,13 @@ export default function ProductPage() {
                 </select>
               </label>
               <label>{lang === "ar" ? "مرجع الدفع" : "Référence du paiement"}<input name="ref" required /></label>
+              <label>{lang === "ar" ? "صورة وصل الدفع" : "Image du reçu de paiement"}
+                <input name="receipt" type="file" accept="image/*" required />
+              </label>
+              <span className="k" style={{ fontSize: 13 }}>{lang === "ar" ? "ترفق الصورة مع طلبك لتتحقق منها الإدارة قبل التأكيد." : "Jointe à votre commande pour vérification par l'administration avant confirmation."}</span>
               <div className="row" style={{ justifyContent: "flex-start", gap: 8 }}>
-                <button className="btn" type="submit">{lang === "ar" ? "تأكيد الطلب" : "Confirmer la commande"}</button>
-                <button className="btn o" type="button" onClick={() => setBuying(false)}>{lang === "ar" ? "إلغاء" : "Annuler"}</button>
+                <button className="btn" type="submit" disabled={sending}>{sending ? (lang === "ar" ? "جارٍ الإرسال…" : "Envoi…") : (lang === "ar" ? "تأكيد الطلب" : "Confirmer la commande")}</button>
+                <button className="btn o" type="button" onClick={() => setBuying(false)} disabled={sending}>{lang === "ar" ? "إلغاء" : "Annuler"}</button>
               </div>
             </form>
           )}

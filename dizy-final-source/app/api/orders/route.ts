@@ -63,6 +63,7 @@ export async function POST(req: Request) {
     const productId = String(body?.productId ?? "");
     const method = String(body?.method ?? "");
     const reference = String(body?.reference ?? "").trim();
+    const receiptPath = body?.receiptPath ? String(body.receiptPath) : null;
     if (!productId || !METHODS.includes(method) || !reference) {
       return NextResponse.json({ error: "INVALID_INPUT" }, { status: 400 });
     }
@@ -78,7 +79,7 @@ export async function POST(req: Request) {
 
     const { data: order, error: oe } = await admin
       .from("orders")
-      .insert({ buyer_id: user.id, total: product.price, status: "PENDING", payment_method: method, reference })
+      .insert({ buyer_id: user.id, total: product.price, status: "PENDING", payment_method: method, reference, receipt_url: receiptPath })
       .select("id")
       .single();
     if (oe) return NextResponse.json({ error: "ORDER_CREATE_FAILED", message: oe.message }, { status: 500 });

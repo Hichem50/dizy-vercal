@@ -38,6 +38,7 @@ export default function Dashboard() {
 
   const [page, setPage] = useState("overview");
   const [adding, setAdding] = useState(false);
+  const [fileMode, setFileMode] = useState<"file" | "link">("file");
   const [prods, setProds] = useState<DProd[]>([]);
 
   // Charge les produits réels de la boutique du vendeur.
@@ -219,15 +220,19 @@ export default function Dashboard() {
               const price = Number(f.get("p"));
               const description = String(f.get("d") || "");
               let fileUrl = "";
-              const fileEl = formEl.elements.namedItem("file") as HTMLInputElement | null;
-              const file = fileEl?.files?.[0];
-              if (file) {
-                const up = new FormData();
-                up.append("file", file);
-                const ures = await fetch("/api/upload", { method: "POST", body: up });
-                const ud = await ures.json().catch(() => null);
-                if (ures.ok && ud?.path) fileUrl = ud.path;
-                else { flash(ud?.message || ud?.error || (lang === "ar" ? "فشل رفع الملف" : "Échec du téléversement")); return; }
+              if (fileMode === "link") {
+                fileUrl = String(f.get("link") || "").trim();
+              } else {
+                const fileEl = formEl.elements.namedItem("file") as HTMLInputElement | null;
+                const file = fileEl?.files?.[0];
+                if (file) {
+                  const up = new FormData();
+                  up.append("file", file);
+                  const ures = await fetch("/api/upload", { method: "POST", body: up });
+                  const ud = await ures.json().catch(() => null);
+                  if (ures.ok && ud?.path) fileUrl = ud.path;
+                  else { flash(ud?.message || ud?.error || (lang === "ar" ? "فشل رفع الملف" : "Échec du téléversement")); return; }
+                }
               }
               const res = await fetch("/api/products", {
                 method: "POST",
@@ -248,7 +253,17 @@ export default function Dashboard() {
               <label>{t.pCat}<select name="c">{CATS.map((c) => <option key={c.key} value={c.key}>{lang === "ar" ? c.ar : c.fr}</option>)}</select></label>
               <label>{t.pPrice}<input name="p" type="number" min="0" required inputMode="numeric" /></label>
               <label className="full">{t.pDesc}<textarea name="d" style={{ minHeight: 100 }} /></label>
-              <label className="full">{lang === "ar" ? "ملف المنتج (يُسلَّم للمشتري بعد تأكيد الدفع)" : "Fichier du produit (livré à l'acheteur après paiement)"}<input name="file" type="file" /></label>
+              <div className="full">
+                <label style={{ marginBottom: 8 }}>{lang === "ar" ? "طريقة تسليم المنتج (بعد تأكيد الدفع)" : "Mode de livraison du produit (après paiement)"}</label>
+                <div className="pills" style={{ marginBottom: 10 }}>
+                  <button type="button" aria-pressed={fileMode === "file"} onClick={() => setFileMode("file")}>{lang === "ar" ? "رفع ملف" : "Téléverser un fichier"}</button>
+                  <button type="button" aria-pressed={fileMode === "link"} onClick={() => setFileMode("link")}>{lang === "ar" ? "رابط خارجي" : "Lien externe"}</button>
+                </div>
+                {fileMode === "file"
+                  ? <input name="file" type="file" />
+                  : <input name="link" type="url" placeholder={lang === "ar" ? "https://drive.google.com/…" : "https://drive.google.com/…"} dir="ltr" />}
+                <small style={{ color: "var(--mut)", display: "block", marginTop: 6 }}>{lang === "ar" ? "الملف يُخزَّن بأمان؛ الرابط يُسلَّم للمشتري فقط بعد تأكيد الدفع." : "Le fichier est stocké en privé ; le lien n'est remis à l'acheteur qu'après confirmation du paiement."}</small>
+              </div>
               <div className="full row" style={{ justifyContent: "flex-start" }}><button className="btn" type="submit">{t.submit}</button><button className="btn o" type="button" onClick={() => setAdding(false)}>{t.cancel}</button></div>
             </form>
           </>);

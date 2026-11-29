@@ -18,7 +18,7 @@ const A = {
     approve: "Approuver", reject: "Refuser", approved: "Produit publié.", rejected: "Produit refusé.",
     cMethod: "Méthode", cRef: "Référence", cAmount: "Montant",
     confirmPay: "Confirmer", payConfirmed: "Paiement confirmé — abonnement activé.", payRejected: "Paiement refusé.",
-    pendingOrders: "Commandes à confirmer", cBuyer: "Acheteur",
+    pendingOrders: "Commandes à confirmer", cBuyer: "Acheteur", cReceipt: "Reçu",
     orderConfirmed: "Commande confirmée — téléchargement débloqué.", orderRejected: "Commande annulée.",
     usersTitle: "Utilisateurs inscrits", usersEmpty: "Aucun utilisateur pour le moment.",
     cName: "Nom", cEmail: "E-mail", cRole: "Rôle", cJoined: "Inscrit le",
@@ -39,7 +39,7 @@ const A = {
     approve: "موافقة ونشر", reject: "رفض", approved: "تم نشر المنتج.", rejected: "تم رفض المنتج.",
     cMethod: "الطريقة", cRef: "المرجع", cAmount: "المبلغ",
     confirmPay: "تأكيد الدفع", payConfirmed: "تم تأكيد الدفع — فُعّل الاشتراك.", payRejected: "تم رفض الدفع.",
-    pendingOrders: "طلبات للتأكيد", cBuyer: "المشتري",
+    pendingOrders: "طلبات للتأكيد", cBuyer: "المشتري", cReceipt: "الوصل",
     orderConfirmed: "تم تأكيد الطلب — فُتح التحميل للمشتري.", orderRejected: "تم إلغاء الطلب.",
     usersTitle: "المستخدمون المسجّلون", usersEmpty: "لا مستخدمين حاليًا.",
     cName: "الاسم", cEmail: "البريد", cRole: "الدور", cJoined: "تاريخ التسجيل",
@@ -53,7 +53,7 @@ const A = {
 
 type P = { id: string; title: string; price: number; storeName: string | null };
 type Pay = { id: string; method: string; reference: string; amount: number; storeName: string | null };
-type Ord = { id: string; title: string | null; buyerEmail: string | null; method: string; reference: string; amount: number };
+type Ord = { id: string; title: string | null; buyerEmail: string | null; method: string; reference: string; amount: number; receiptUrl: string | null };
 type Usr = { id: string; email: string; fullName: string | null; role: string; createdAt: string };
 
 export default function Admin() {
@@ -111,7 +111,7 @@ export default function Admin() {
     fetch("/api/admin/orders")
       .then((r) => (r.ok ? r.json() : { orders: [] }))
       .then((d) => {
-        setOrds((d.orders ?? []).map((o: any) => ({ id: o.id, title: o.title, buyerEmail: o.buyerEmail, method: o.method, reference: o.reference, amount: o.amount })));
+        setOrds((d.orders ?? []).map((o: any) => ({ id: o.id, title: o.title, buyerEmail: o.buyerEmail, method: o.method, reference: o.reference, amount: o.amount, receiptUrl: o.receiptUrl ?? null })));
         setOrdStatus("ok");
       })
       .catch(() => setOrdStatus("ok"));
@@ -274,7 +274,7 @@ export default function Admin() {
     return (
       <div className="card">
         <div className="tw"><table>
-          <thead><tr><th>{t.cProd}</th><th>{t.cBuyer}</th><th>{t.cMethod}</th><th>{t.cRef}</th><th>{t.cAmount}</th><th></th></tr></thead>
+          <thead><tr><th>{t.cProd}</th><th>{t.cBuyer}</th><th>{t.cMethod}</th><th>{t.cRef}</th><th>{t.cReceipt}</th><th>{t.cAmount}</th><th></th></tr></thead>
           <tbody>
             {ords.map((o) => (
               <tr key={o.id}>
@@ -282,6 +282,7 @@ export default function Admin() {
                 <td dir="ltr">{o.buyerEmail ?? "—"}</td>
                 <td>{o.method}</td>
                 <td dir="ltr">{o.reference}</td>
+                <td>{o.receiptUrl ? <a href={o.receiptUrl} target="_blank" rel="noopener noreferrer"><img src={o.receiptUrl} alt="reçu" style={{ height: 40, width: 40, objectFit: "cover", borderRadius: 6, border: "1px solid var(--bd)" }} /></a> : <span className="k">—</span>}</td>
                 <td className="n">{money(o.amount)}</td>
                 <td className="n">
                   <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>

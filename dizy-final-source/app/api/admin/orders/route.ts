@@ -17,7 +17,7 @@ export async function GET() {
     const db = createAdminClient();
     const { data: orders, error } = await db
       .from("orders")
-      .select("id,buyer_id,payment_method,reference,total,created_at")
+      .select("id,buyer_id,payment_method,reference,total,receipt_url,created_at")
       .eq("status", "PENDING")
       .order("created_at", { ascending: true });
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
@@ -31,7 +31,17 @@ export async function GET() {
         title = prod?.title ?? null;
       }
       const { data: buyer } = await db.from("users").select("email").eq("id", o.buyer_id).maybeSingle();
-      out.push({ id: o.id, title, buyerEmail: buyer?.email ?? null, method: o.payment_method, reference: o.reference, amount: o.total });
+
+      // Reçu : lien signé temporaire pour la prévisualisation par l'admin.
+      let receiptUrl: string | null = null;
+      if (o.receipt_url) {
+        if (/^https?:\/\//i.test(o.receipt_url)) receiptUrl = o.receipt_url;
+        else {
+          const { data: signed } = await db.storage.from("product-files").createSignedUrl(o.receipt_url, 300);
+          receiptUrl = signed?.signedUrl ?? null;
+        }
+      }
+      out.push({ id: o.id, title, buyerEmail: buyer?.email ?? null, method: o.payment_method, reference: o.reference, amount: o.total, receiptUrl });
     }
     return NextResponse.json({ orders: out });
   } catch (err) {

@@ -16,11 +16,15 @@ export async function POST(req: Request) {
   if (e) return e;
   try {
     const user = await getCurrentUser();
-    if (!user || (user.role !== "SELLER" && user.role !== "ADMIN")) {
-      return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
-    }
+    if (!user) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
+
     const form = await req.formData();
     const file = form.get("file");
+    const kind = String(form.get("kind") || "product"); // "product" | "receipt"
+    // Un fichier produit n'est téléversable que par un vendeur ; un reçu, par tout utilisateur connecté.
+    if (kind === "product" && user.role !== "SELLER" && user.role !== "ADMIN") {
+      return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
+    }
     if (!(file instanceof File) || file.size === 0) {
       return NextResponse.json({ error: "NO_FILE" }, { status: 400 });
     }
@@ -33,7 +37,8 @@ export async function POST(req: Request) {
     await admin.storage.createBucket(BUCKET, { public: false });
 
     const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80) || "fichier";
-    const path = `products/${user.id}/${Date.now()}-${safe}`;
+    const prefix = kind === "receipt" ? "receipts" : "products";
+    const path = `${prefix}/${user.id}/${Date.now()}-${safe}`;
     const buf = Buffer.from(await file.arrayBuffer());
     const { error } = await admin.storage
       .from(BUCKET)
