@@ -111,6 +111,8 @@ create table if not exists public.payouts (
   method text not null check (method in ('CCP','BARIDIMOB','RIP','REDOTPAY')),
   account_info text not null,
   status text not null default 'REQUESTED' check (status in ('REQUESTED','PAID')),
+  reference text,
+  processed_at timestamptz,
   created_at timestamptz not null default now()
 );
 

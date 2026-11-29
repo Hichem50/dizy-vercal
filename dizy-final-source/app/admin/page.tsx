@@ -9,7 +9,9 @@ import { IC } from "@/lib/icons";
 const A = {
   fr: {
     title: "Administration", sub: "Validation des boutiques, produits et paiements.",
-    tabs: ["Boutiques", "Produits", "Paiements", "Commandes", "Utilisateurs", "Réglages"],
+    tabs: ["Boutiques", "Produits", "Paiements", "Retraits", "Commandes", "Utilisateurs", "Réglages"],
+    pendingPayouts: "Demandes de retrait", cAccount: "Compte", payNow: "Marquer payé", refPrompt: "Référence du virement (facultatif) :",
+    pouDone: "Retrait marqué comme payé.", pouPaid: "Payé", pouReq: "En attente", noPayouts: "Aucune demande de retrait.",
     pendingStores: "Boutiques en attente", pendingProducts: "Produits en attente", pendingPay: "Paiements à confirmer",
     none: "Rien en attente pour le moment.", settings: "Comptes de réception et prix",
     priceLbl: "Prix de l'abonnement annuel (DZD)", save: "Enregistrer", saved: "Réglages enregistrés.",
@@ -26,11 +28,14 @@ const A = {
     loading: "Chargement…", logout: "Déconnexion",
     loginTitle: "Espace administrateur", loginSub: "Entrez le mot de passe administrateur.",
     pass: "Mot de passe", enter: "Entrer", badPass: "Mot de passe incorrect.",
+    tooMany: "Trop de tentatives. Réessayez dans quelques minutes.",
     notConfigured: "Mot de passe admin non configuré. Ajoutez la variable ADMIN_PASSWORD dans Vercel (Settings → Environment Variables), puis redéployez.",
   },
   ar: {
     title: "لوحة الإدارة", sub: "مراجعة المتاجر والمنتجات والمدفوعات.",
-    tabs: ["المتاجر", "المنتجات", "المدفوعات", "الطلبات", "المستخدمون", "الإعدادات"],
+    tabs: ["المتاجر", "المنتجات", "المدفوعات", "السحوبات", "الطلبات", "المستخدمون", "الإعدادات"],
+    pendingPayouts: "طلبات السحب", cAccount: "الحساب", payNow: "تحديد كمدفوع", refPrompt: "مرجع التحويل (اختياري):",
+    pouDone: "تم تحديد السحب كمدفوع.", pouPaid: "مدفوع", pouReq: "قيد الانتظار", noPayouts: "لا توجد طلبات سحب.",
     pendingStores: "متاجر قيد المراجعة", pendingProducts: "منتجات قيد المراجعة", pendingPay: "مدفوعات للتأكيد",
     none: "لا شيء قيد الانتظار حاليًا.", settings: "حسابات الاستلام والسعر",
     priceLbl: "سعر الاشتراك السنوي (د.ج)", save: "حفظ", saved: "تم حفظ الإعدادات.",
@@ -47,6 +52,7 @@ const A = {
     loading: "جارٍ التحميل…", logout: "خروج",
     loginTitle: "فضاء الإدارة", loginSub: "أدخل كلمة سرّ المشرف.",
     pass: "كلمة السرّ", enter: "دخول", badPass: "كلمة السرّ غير صحيحة.",
+    tooMany: "محاولات كثيرة. أعد المحاولة بعد دقائق.",
     notConfigured: "كلمة سرّ الأدمن غير مضبوطة. أضف المتغيّر ADMIN_PASSWORD في Vercel (Settings → Environment Variables) ثم أعد النشر.",
   },
 };
@@ -55,6 +61,7 @@ type P = { id: string; title: string; price: number; storeName: string | null };
 type Pay = { id: string; method: string; reference: string; amount: number; storeName: string | null };
 type Ord = { id: string; title: string | null; buyerEmail: string | null; method: string; reference: string; amount: number; receiptUrl: string | null };
 type Usr = { id: string; email: string; fullName: string | null; role: string; createdAt: string };
+type Pou = { id: string; amount: number; method: string; accountInfo: string; status: string; reference: string | null; storeName: string | null };
 
 export default function Admin() {
   const { lang, setLang, money } = useLang();
@@ -74,6 +81,8 @@ export default function Admin() {
   const [ordStatus, setOrdStatus] = useState<"idle" | "loading" | "ok">("idle");
   const [usrs, setUsrs] = useState<Usr[]>([]);
   const [usrStatus, setUsrStatus] = useState<"idle" | "loading" | "ok">("idle");
+  const [pous, setPous] = useState<Pou[]>([]);
+  const [pouStatus, setPouStatus] = useState<"idle" | "loading" | "ok">("idle");
   const flash = (m: string) => { setToast(m); setTimeout(() => setToast(""), 2400); };
   const I = (k: string) => <svg className="i" viewBox="0 0 24 24"><path d={IC[k]} /></svg>;
 
@@ -128,10 +137,22 @@ export default function Admin() {
       .catch(() => setUsrStatus("ok"));
   }, []);
 
+  const loadPayouts = useCallback(() => {
+    setPouStatus("loading");
+    fetch("/api/admin/payouts")
+      .then((r) => (r.ok ? r.json() : { payouts: [] }))
+      .then((d) => {
+        setPous((d.payouts ?? []).map((p: any) => ({ id: p.id, amount: p.amount, method: p.method, accountInfo: p.accountInfo, status: p.status, reference: p.reference ?? null, storeName: p.storeName })));
+        setPouStatus("ok");
+      })
+      .catch(() => setPouStatus("ok"));
+  }, []);
+
   useEffect(() => { if (authed && tab === 1) load(); }, [authed, tab, load]);
   useEffect(() => { if (authed && tab === 2) loadPayments(); }, [authed, tab, loadPayments]);
-  useEffect(() => { if (authed && tab === 3) loadOrders(); }, [authed, tab, loadOrders]);
-  useEffect(() => { if (authed && tab === 4) loadUsers(); }, [authed, tab, loadUsers]);
+  useEffect(() => { if (authed && tab === 3) loadPayouts(); }, [authed, tab, loadPayouts]);
+  useEffect(() => { if (authed && tab === 4) loadOrders(); }, [authed, tab, loadOrders]);
+  useEffect(() => { if (authed && tab === 5) loadUsers(); }, [authed, tab, loadUsers]);
 
   async function login(e: React.FormEvent) {
     e.preventDefault();
@@ -143,6 +164,7 @@ export default function Admin() {
     });
     if (res.ok) { setAuthed(true); setPwd(""); }
     else if (res.status === 500) { setConfigured(false); }
+    else if (res.status === 429) { setLoginErr(t.tooMany); }
     else { setLoginErr(t.badPass); }
   }
 
@@ -178,6 +200,16 @@ export default function Admin() {
       body: JSON.stringify({ id, action }),
     });
     if (res.ok) { setOrds((x) => x.filter((o) => o.id !== id)); flash(action === "confirm" ? t.orderConfirmed : t.orderRejected); }
+    else { flash("Erreur"); }
+  }
+
+  async function markPaid(id: string, reference: string) {
+    const res = await fetch("/api/admin/payouts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, reference }),
+    });
+    if (res.ok) { setPous((x) => x.map((p) => (p.id === id ? { ...p, status: "PAID", reference: reference || null } : p))); flash(t.pouDone); }
     else { flash("Erreur"); }
   }
 
@@ -322,6 +354,34 @@ export default function Admin() {
     );
   }
 
+  function PayoutsTab() {
+    if (pouStatus === "loading") return <div className="card"><div className="empty">{I("clock")}<b>{t.loading}</b></div></div>;
+    if (pous.length === 0) return <div className="card"><div className="empty">{I("wallet")}<b>{t.pendingPayouts}</b><span>{t.noPayouts}</span></div></div>;
+    return (
+      <div className="card">
+        <div className="tw"><table>
+          <thead><tr><th>{t.cStore}</th><th>{t.cAmount}</th><th>{t.cMethod}</th><th>{t.cAccount}</th><th>{t.cRef}</th><th></th></tr></thead>
+          <tbody>
+            {pous.map((p) => (
+              <tr key={p.id}>
+                <td>{p.storeName ?? "—"}</td>
+                <td className="n">{money(p.amount)}</td>
+                <td>{p.method}</td>
+                <td dir="ltr">{p.accountInfo}</td>
+                <td dir="ltr">{p.reference || (p.status === "PAID" ? "—" : "")}</td>
+                <td className="n">
+                  {p.status === "PAID"
+                    ? <span className="chip ok">{t.pouPaid}</span>
+                    : <button className="btn s" onClick={() => markPaid(p.id, (typeof window !== "undefined" ? window.prompt(t.refPrompt) : "") || "")}>{t.payNow}</button>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table></div>
+      </div>
+    );
+  }
+
   // ----- Panneau admin (connecté) -----
   return (
     <div style={{ maxWidth: 1100, margin: "0 auto", padding: "20px" }}>
@@ -341,9 +401,10 @@ export default function Admin() {
       {tab === 0 && empty(t.pendingStores)}
       {tab === 1 && <ProductsTab />}
       {tab === 2 && <PaymentsTab />}
-      {tab === 3 && <OrdersTab />}
-      {tab === 4 && <UsersTab />}
-      {tab === 5 && (
+      {tab === 3 && <PayoutsTab />}
+      {tab === 4 && <OrdersTab />}
+      {tab === 5 && <UsersTab />}
+      {tab === 6 && (
         <form className="card col" style={{ maxWidth: 640 }} onSubmit={(e) => { e.preventDefault(); flash(t.saved); }}>
           <h2 style={{ fontSize: 17 }}>{t.settings}</h2>
           <label>{t.priceLbl}<input name="price" type="number" defaultValue={4000} inputMode="numeric" /></label>

@@ -69,6 +69,12 @@ export default function Dashboard() {
   const [rnp, setRnp] = useState(false);
   const [store, setStore] = useState({ name: "", user: "", desc: "", m: 0, acct: "", logo: "", banner: "" });
   const [copied, setCopied] = useState(false);
+
+  type Payout = { id: string; amount: number; method: string; accountInfo: string; status: string; reference: string | null; createdAt: string; processedAt: string | null };
+  type Wallet = { gross: number; commission: number; net: number; withdrawn: number; pending: number; available: number; rate: number; min: number; payouts: Payout[] };
+  const [wallet, setWallet] = useState<Wallet | null>(null);
+  const loadWallet = () => fetch("/api/wallet").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && typeof d.available === "number") setWallet(d); }).catch(() => {});
+  useEffect(() => { loadWallet(); }, []);
   const [toast, setToast] = useState("");
   const [me, setMe] = useState<{ fullName: string | null; email: string } | null>(null);
 
@@ -150,16 +156,58 @@ export default function Dashboard() {
   }
 
   function PayCard() {
+    const w = wallet;
+    const available = w?.available ?? 0;
+    const min = w?.min ?? 2000;
+    const canWithdraw = available >= min;
     return (
       <div className="card">
-        <h2 style={{ fontSize: 17 }}>{t.sMethod}</h2>
-        <span className="k">{t.methods[store.m]} •••• {store.acct.slice(-4)}</span>
+        <h2 style={{ fontSize: 17 }}>{lang === "ar" ? "المحفظة" : "Portefeuille"}</h2>
         <span className="k">{t.e1}</span>
-        <span className="v">0 <small style={{ fontSize: 14, color: "var(--mut)" }}>{cur}</small></span>
-        <button className="btn" onClick={() => flash(t.eMin)}>{lang === "ar" ? "سحب" : "Retirer"}</button>
+        <span className="v">{available} <small style={{ fontSize: 14, color: "var(--mut)" }}>{cur}</small></span>
+        {w ? (
+          <span className="k" style={{ fontSize: 13 }}>
+            {lang === "ar" ? "إجمالي المبيعات" : "Ventes totales"}: {w.gross} {cur}
+            {w.rate > 0 ? ` · ${lang === "ar" ? "عمولة" : "commission"} ${w.rate}%` : ""}
+            {w.pending > 0 ? ` · ${lang === "ar" ? "قيد الانتظار" : "en attente"} ${w.pending} ${cur}` : ""}
+          </span>
+        ) : null}
+
+        <form className="col" style={{ marginTop: 12, gap: 8 }} onSubmit={async (e) => {
+          e.preventDefault();
+          if (saving) return;
+          const f = new FormData(e.currentTarget);
+          const amount = Number(f.get("amount"));
+          const method = String(f.get("method") || "");
+          const accountInfo = String(f.get("account") || "").trim();
+          if (!accountInfo) { flash(lang === "ar" ? "أدخل رقم حسابك لاستلام المال." : "Entrez votre numéro de compte."); return; }
+          if (!Number.isFinite(amount) || amount < min) { flash(lang === "ar" ? `الحد الأدنى للسحب ${min} ${cur}.` : `Minimum de retrait : ${min} ${cur}.`); return; }
+          setSaving(true);
+          try {
+            const res = await fetch("/api/payouts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ amount, method, accountInfo }) });
+            const d = await res.json().catch(() => null);
+            if (res.ok) { flash(lang === "ar" ? "تم إرسال طلب السحب — بانتظار تحويل الإدارة." : "Demande de retrait envoyée — en attente du virement."); loadWallet(); }
+            else { flash(d?.message || (lang === "ar" ? "تعذّر طلب السحب." : "Échec de la demande.")); }
+          } finally { setSaving(false); }
+        }}>
+          <label style={{ fontSize: 13 }}>{lang === "ar" ? "المبلغ" : "Montant"}
+            <input name="amount" type="number" min={min} inputMode="numeric" defaultValue={canWithdraw ? available : ""} placeholder={String(min)} />
+          </label>
+          <label style={{ fontSize: 13 }}>{lang === "ar" ? "طريقة الاستلام" : "Moyen de réception"}
+            <select name="method" defaultValue={SUBMETHODS[store.m]?.v || "RIP"}>{SUBMETHODS.map((m) => <option key={m.v} value={m.v}>{lang === "ar" ? m.ar : m.fr}</option>)}</select>
+          </label>
+          <label style={{ fontSize: 13 }}>{lang === "ar" ? "رقم الحساب (CCP/RIP/BaridiMob)" : "Numéro de compte (CCP/RIP/BaridiMob)"}
+            <input name="account" inputMode="numeric" dir="ltr" defaultValue={store.acct} />
+          </label>
+          <button className="btn" type="submit" disabled={saving || !canWithdraw}>{lang === "ar" ? "طلب سحب" : "Demander un retrait"}</button>
+          {!canWithdraw ? <small style={{ color: "var(--mut)" }}>{lang === "ar" ? `تحتاج ${min} ${cur} على الأقل للسحب.` : `Il faut au moins ${min} ${cur} pour retirer.`}</small> : null}
+        </form>
       </div>
     );
   }
+
+  const payoutStatusLabel = (s: string) =>
+    s === "PAID" ? (lang === "ar" ? "مدفوع" : "Payé") : (lang === "ar" ? "قيد الانتظار" : "En attente");
 
   function Paywall() {
     return (
@@ -331,7 +379,7 @@ export default function Dashboard() {
       case "orders": return <><Head title={t.nav[2]} /><div className="card"><Empty h={t.noOrders} p={t.noOrdersT} /></div></>;
       case "customers": return <><Head title={t.nav[3]} /><div className="card"><Empty h={t.noCustomers} p={t.noCustomersT} /></div></>;
       case "earnings":
-        return <><Head title={t.nav[4]} /><section className="g4"><StatCard k={t.e1} v="0" u={cur} /><StatCard k={t.e2} v="0" u={cur} /><StatCard k={t.e3} v="0" u={cur} /></section><section className="two"><div className="card"><h2 style={{ fontSize: 17 }}>{t.wHist}</h2><Empty h={t.noWithdraw} p={t.eMin} /></div><PayCard /></section></>;
+        return <><Head title={t.nav[4]} /><section className="g4"><StatCard k={t.e1} v={String(wallet?.available ?? 0)} u={cur} /><StatCard k={t.e2} v={String(wallet?.pending ?? 0)} u={cur} /><StatCard k={t.e3} v={String(wallet?.withdrawn ?? 0)} u={cur} /></section><section className="two"><div className="card"><h2 style={{ fontSize: 17 }}>{t.wHist}</h2>{wallet && wallet.payouts.length > 0 ? (<table className="tbl"><thead><tr><th>{lang === "ar" ? "المبلغ" : "Montant"}</th><th>{lang === "ar" ? "الطريقة" : "Moyen"}</th><th>{lang === "ar" ? "الحالة" : "Statut"}</th><th>{lang === "ar" ? "المرجع" : "Référence"}</th></tr></thead><tbody>{wallet.payouts.map((p) => (<tr key={p.id}><td className="n">{p.amount} {cur}</td><td>{p.method}</td><td><span className={"chip" + (p.status === "PAID" ? " ok" : " wa")}>{payoutStatusLabel(p.status)}</span></td><td dir="ltr">{p.reference || "—"}</td></tr>))}</tbody></table>) : <Empty h={t.noWithdraw} p={t.eMin} />}</div><PayCard /></section></>;
       case "analytics": return <><Head title={t.nav[5]} /><section className="g4"><StatCard k={t.aViews} v="0" /><StatCard k={t.aConv} v="0 %" /></section><div className="card"><h2 style={{ fontSize: 17 }}>{t.aTop}</h2><Empty h={t.aTop} p={t.aNone} /></div></>;
       case "reviews": return <><Head title={t.nav[6]} /><section className="g4"><StatCard k={t.rAvg} v="—" /></section><div className="card"><Empty h={t.noRev} p={t.noRevT} /></div></>;
       case "store":
