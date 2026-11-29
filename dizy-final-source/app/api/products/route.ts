@@ -63,9 +63,17 @@ export async function POST(req: Request) {
     const categoryKey = body?.categoryKey ? String(body.categoryKey) : null;
     const description = body?.description ? String(body.description).trim() : null;
     const fileUrl = body?.fileUrl ? String(body.fileUrl).trim() : null;
+    const images = Array.isArray(body?.images)
+      ? body.images.map((x: any) => String(x)).filter(Boolean).slice(0, 8)
+      : [];
+    const videoUrl = body?.videoUrl ? String(body.videoUrl).trim() : null;
 
     if (!title || title.length > 120 || !Number.isFinite(price) || price < 0) {
       return NextResponse.json({ error: "INVALID_INPUT" }, { status: 400 });
+    }
+    // Un produit doit présenter au moins une image.
+    if (images.length === 0) {
+      return NextResponse.json({ error: "NO_IMAGES", message: "Ajoutez au moins une image du produit." }, { status: 400 });
     }
 
     const admin = createAdminClient();
@@ -112,6 +120,8 @@ export async function POST(req: Request) {
         description,
         category_id,
         file_path: fileUrl,
+        preview_urls: images,
+        video_url: videoUrl,
         status: "PENDING",
       })
       .select(PRODUCT_SELECT)

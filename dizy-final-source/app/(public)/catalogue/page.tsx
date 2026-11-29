@@ -32,6 +32,7 @@ function CatalogueInner() {
           price: p.price,
           catIndex: catIndexOf(p.catKey),
           storeName: p.storeName,
+          image: p.images?.[0] ?? null,
         }));
         setReal(list);
       })

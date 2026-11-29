@@ -6,7 +6,8 @@ import { envError, serverError } from "@/lib/server/http";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const BUCKET = "product-files";
+const BUCKET = "product-files";      // privé : fichiers livrables + reçus
+const MEDIA_BUCKET = "public-media";  // public : images/vidéos produits + habillage boutique
 const MAX = 50 * 1024 * 1024; // 50 Mo
 
 // POST /api/upload (multipart) → téléverse le fichier produit dans un bucket privé,
@@ -20,9 +21,10 @@ export async function POST(req: Request) {
 
     const form = await req.formData();
     const file = form.get("file");
-    const kind = String(form.get("kind") || "product"); // "product" | "receipt"
-    // Un fichier produit n'est téléversable que par un vendeur ; un reçu, par tout utilisateur connecté.
-    if (kind === "product" && user.role !== "SELLER" && user.role !== "ADMIN") {
+    const kind = String(form.get("kind") || "product"); // "product" | "receipt" | "media"
+    // Un fichier produit ou un média (image/vidéo/habillage) n'est téléversable que par un vendeur ;
+    // un reçu, par tout utilisateur connecté.
+    if ((kind === "product" || kind === "media") && user.role !== "SELLER" && user.role !== "ADMIN") {
       return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
     }
     if (!(file instanceof File) || file.size === 0) {
@@ -33,13 +35,25 @@ export async function POST(req: Request) {
     }
 
     const admin = createAdminClient();
-    // Crée le bucket privé s'il n'existe pas (ignore l'erreur « existe déjà »).
-    await admin.storage.createBucket(BUCKET, { public: false });
-
     const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80) || "fichier";
+    const buf = Buffer.from(await file.arrayBuffer());
+
+    // kind=media → bucket PUBLIC : l'URL publique est renvoyée pour affichage direct (catalogue, boutique).
+    if (kind === "media") {
+      await admin.storage.createBucket(MEDIA_BUCKET, { public: true });
+      const path = `media/${user.id}/${Date.now()}-${safe}`;
+      const { error } = await admin.storage
+        .from(MEDIA_BUCKET)
+        .upload(path, buf, { contentType: file.type || "application/octet-stream", upsert: false });
+      if (error) return NextResponse.json({ error: "UPLOAD_FAILED", message: error.message }, { status: 500 });
+      const { data: pub } = admin.storage.from(MEDIA_BUCKET).getPublicUrl(path);
+      return NextResponse.json({ ok: true, path, url: pub.publicUrl });
+    }
+
+    // kind=product | receipt → bucket PRIVÉ (jamais d'URL publique).
+    await admin.storage.createBucket(BUCKET, { public: false });
     const prefix = kind === "receipt" ? "receipts" : "products";
     const path = `${prefix}/${user.id}/${Date.now()}-${safe}`;
-    const buf = Buffer.from(await file.arrayBuffer());
     const { error } = await admin.storage
       .from(BUCKET)
       .upload(path, buf, { contentType: file.type || "application/octet-stream", upsert: false });

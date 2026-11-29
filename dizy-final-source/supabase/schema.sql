@@ -66,6 +66,7 @@ create table if not exists public.products (
   category_id uuid references public.categories(id),
   file_path text,
   preview_urls text[] default '{}',
+  video_url text,
   status text not null default 'PENDING' check (status in ('PENDING','APPROVED','REJECTED')),
   views integer not null default 0,
   sales_count integer not null default 0,

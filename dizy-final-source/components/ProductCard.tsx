@@ -12,6 +12,7 @@ export type CardProduct = {
   price: number;
   catIndex: number;
   storeName?: string | null;
+  image?: string | null;
 };
 
 export function ProductCard({ id, product }: { id?: string; product?: CardProduct }) {
@@ -22,6 +23,7 @@ export function ProductCard({ id, product }: { id?: string; product?: CardProduc
   let catIndex: number;
   let price: number;
   let storeName: string | null | undefined;
+  let image: string | null | undefined;
 
   if (product) {
     pid = product.id;
@@ -29,6 +31,7 @@ export function ProductCard({ id, product }: { id?: string; product?: CardProduc
     catIndex = product.catIndex;
     price = product.price;
     storeName = product.storeName;
+    image = product.image;
   } else {
     const p = PRODUCTS.find((x) => x.id === id);
     if (!p) return null;
@@ -37,6 +40,7 @@ export function ProductCard({ id, product }: { id?: string; product?: CardProduc
     catIndex = p.cat;
     price = p.price;
     storeName = undefined;
+    image = undefined;
   }
 
   const catLabel = CATS[catIndex] ? (lang === "ar" ? CATS[catIndex].ar : CATS[catIndex].fr) : "";
@@ -44,7 +48,9 @@ export function ProductCard({ id, product }: { id?: string; product?: CardProduc
 
   return (
     <article className="card pc">
-      <Cover cat={catIndex} h={150} />
+      {image
+        ? <div className="cover" style={{ height: 150 }}><img src={image} alt={name} style={{ width: "100%", height: "100%", objectFit: "cover" }} loading="lazy" /></div>
+        : <Cover cat={catIndex} h={150} />}
       <span className="k">{catLabel}</span>
       <h3>{name}</h3>
       <span className="k">{t.by} {shop}</span>

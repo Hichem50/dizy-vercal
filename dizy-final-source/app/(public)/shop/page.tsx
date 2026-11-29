@@ -12,7 +12,7 @@ function catIndexOf(key: string | null) {
   return i < 0 ? 0 : i;
 }
 
-type Head = { name: string; slug: string; description: string | null };
+type Head = { name: string; slug: string; description: string | null; logoUrl: string | null; bannerUrl: string | null };
 
 export default function ShopPage() {
   const { lang, t } = useLang();
@@ -20,6 +20,7 @@ export default function ShopPage() {
   const [isSeller, setIsSeller] = useState(false);
   const [head, setHead] = useState<Head | null>(null);
   const [products, setProducts] = useState<CardProduct[]>([]);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     let on = true;
@@ -39,17 +40,17 @@ export default function ShopPage() {
           ]);
           if (!on) return;
           const st = s?.store;
-          setHead(st && st.name ? { name: st.name, slug: st.slug || "", description: st.description ?? null } : null);
+          setHead(st && st.name ? { name: st.name, slug: st.slug || "", description: st.description ?? null, logoUrl: st.logo_url ?? null, bannerUrl: st.banner_url ?? null } : null);
           const list: CardProduct[] = (p?.products ?? [])
             .filter((x: any) => x.status === "APPROVED")
-            .map((x: any) => ({ id: x.id, title: x.title, price: x.price, catIndex: catIndexOf(x.catKey), storeName: x.storeName }));
+            .map((x: any) => ({ id: x.id, title: x.title, price: x.price, catIndex: catIndexOf(x.catKey), storeName: x.storeName, image: x.images?.[0] ?? null }));
           setProducts(list);
         } else {
           // Vitrine publique : tous les produits réels approuvés.
           const p = await fetch("/api/products").then((r) => r.json()).catch(() => null);
           if (!on) return;
           const list: CardProduct[] = (p?.products ?? []).map((x: any) => ({
-            id: x.id, title: x.title, price: x.price, catIndex: catIndexOf(x.catKey), storeName: x.storeName,
+            id: x.id, title: x.title, price: x.price, catIndex: catIndexOf(x.catKey), storeName: x.storeName, image: x.images?.[0] ?? null,
           }));
           setProducts(list);
         }
@@ -65,18 +66,37 @@ export default function ShopPage() {
   const title = head
     ? head.name
     : lang === "ar" ? "متجر Dizy" : "Boutique Dizy";
-  const sub = head
-    ? `dizy.store/${head.slug}`
-    : "dizy.store";
+  const publicPath = head ? `dizy.store/boutique/${head.slug}` : "dizy.store";
+
+  async function copyLink() {
+    if (!head) return;
+    const url = `${location.origin}/boutique/${head.slug}`;
+    try { await navigator.clipboard.writeText(url); } catch { /* ignore */ }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
 
   return (
     <>
       <div className="card" style={{ padding: 0, overflow: "hidden", gap: 0 }}>
-        <Cover cat={0} h={160} />
-        <div style={{ padding: "16px 20px" }}>
-          <h1>{title}</h1>
-          <span className="k" dir="ltr">{sub}</span>
-          {head?.description ? <p className="note" style={{ marginTop: 10 }}>{head.description}</p> : null}
+        {head?.bannerUrl
+          ? <div className="cover" style={{ height: 160 }}><img src={head.bannerUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /></div>
+          : <Cover cat={0} h={160} />}
+        <div style={{ padding: "16px 20px", display: "flex", gap: 16, alignItems: "flex-start" }}>
+          {head?.logoUrl
+            ? <img src={head.logoUrl} alt="" style={{ width: 64, height: 64, flex: "none", borderRadius: 14, objectFit: "cover", border: "1px solid var(--bd)", marginTop: -44, background: "#fff" }} />
+            : null}
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <h1>{title}</h1>
+            <span className="k" dir="ltr">{publicPath}</span>
+            {head?.description ? <p className="note" style={{ marginTop: 10 }}>{head.description}</p> : null}
+            {isSeller && head ? (
+              <div className="row" style={{ justifyContent: "flex-start", gap: 8, marginTop: 12 }}>
+                <Link className="btn o s" href={`/boutique/${head.slug}`}>{lang === "ar" ? "عرض متجري العام" : "Voir ma boutique publique"}</Link>
+                <button className="btn s" type="button" onClick={copyLink}>{copied ? (lang === "ar" ? "تم النسخ ✓" : "Copié ✓") : (lang === "ar" ? "انسخ رابط متجري" : "Copier le lien de ma boutique")}</button>
+              </div>
+            ) : null}
+          </div>
         </div>
       </div>
 

@@ -15,7 +15,7 @@ function catIndexOf(key: string | null) {
   return i < 0 ? 0 : i;
 }
 
-type View = { id: string; name: string; catIndex: number; price: number; store: string };
+type View = { id: string; name: string; catIndex: number; price: number; store: string; images: string[]; videoUrl: string | null };
 
 export default function ProductPage() {
   const { id } = useParams<{ id: string }>();
@@ -28,6 +28,8 @@ export default function ProductPage() {
 
   const mock = PRODUCTS.find((x) => x.id === id);
   const [state, setState] = useState<"loading" | "notfound" | CardProduct | null>(mock ? null : "loading");
+  const [media, setMedia] = useState<{ images: string[]; videoUrl: string | null }>({ images: [], videoUrl: null });
+  const [shot, setShot] = useState(0); // image active dans la galerie
 
   useEffect(() => {
     if (mock) return;
@@ -39,6 +41,7 @@ export default function ProductPage() {
         if (d?.product) {
           const p = d.product;
           setState({ id: p.id, title: p.title, price: p.price, catIndex: catIndexOf(p.catKey), storeName: p.storeName });
+          setMedia({ images: Array.isArray(p.images) ? p.images : [], videoUrl: p.videoUrl ?? null });
         } else {
           setState("notfound");
         }
@@ -57,6 +60,8 @@ export default function ProductPage() {
       catIndex: mock.cat,
       price: mock.price,
       store: lang === "ar" ? "متجر تجريبي" : "Boutique exemple",
+      images: [],
+      videoUrl: null,
     };
   } else if (state && state !== "loading" && state !== "notfound") {
     view = {
@@ -65,6 +70,8 @@ export default function ProductPage() {
       catIndex: state.catIndex,
       price: state.price,
       store: state.storeName ?? (lang === "ar" ? "متجر" : "Boutique"),
+      images: media.images,
+      videoUrl: media.videoUrl,
     };
   }
 
@@ -82,7 +89,30 @@ export default function ProductPage() {
         <span>{CATS[view.catIndex] ? (lang === "ar" ? CATS[view.catIndex].ar : CATS[view.catIndex].fr) : ""}</span>
       </nav>
       <div className="two">
-        <div className="card" style={{ padding: 12 }}><Cover cat={view.catIndex} h={340} /></div>
+        <div className="card" style={{ padding: 12, gap: 10 }}>
+          {view.images.length > 0 ? (
+            <>
+              <div className="cover" style={{ height: 340 }}>
+                <img src={view.images[Math.min(shot, view.images.length - 1)]} alt={view.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+              </div>
+              {view.images.length > 1 ? (
+                <div className="row" style={{ justifyContent: "flex-start", gap: 8, flexWrap: "wrap" }}>
+                  {view.images.map((src, i) => (
+                    <button key={i} type="button" onClick={() => setShot(i)} aria-pressed={i === shot}
+                      style={{ width: 60, height: 60, flex: "none", padding: 0, borderRadius: 8, overflow: "hidden", cursor: "pointer", border: i === shot ? "2px solid var(--pk)" : "1px solid var(--bd)", background: "none" }}>
+                      <img src={src} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              {view.videoUrl ? (
+                <video src={view.videoUrl} controls preload="metadata" style={{ width: "100%", borderRadius: 10, border: "1px solid var(--bd)" }} />
+              ) : null}
+            </>
+          ) : (
+            <Cover cat={view.catIndex} h={340} />
+          )}
+        </div>
         <div className="card">
           <span className="chip">{view.store}</span>
           <h1>{view.name}</h1>

@@ -38,6 +38,7 @@ export default function Dashboard() {
 
   const [page, setPage] = useState("overview");
   const [adding, setAdding] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [fileMode, setFileMode] = useState<"file" | "link">("file");
   const [prods, setProds] = useState<DProd[]>([]);
 
@@ -66,7 +67,8 @@ export default function Dashboard() {
   const [subLoaded, setSubLoaded] = useState(false);
   const [exp, setExp] = useState(0);
   const [rnp, setRnp] = useState(false);
-  const [store, setStore] = useState({ name: "", user: "", desc: "", m: 0, acct: "" });
+  const [store, setStore] = useState({ name: "", user: "", desc: "", m: 0, acct: "", logo: "", banner: "" });
+  const [copied, setCopied] = useState(false);
   const [toast, setToast] = useState("");
   const [me, setMe] = useState<{ fullName: string | null; email: string } | null>(null);
 
@@ -82,7 +84,7 @@ export default function Dashboard() {
   useEffect(() => {
     fetch("/api/store")
       .then((r) => r.json())
-      .then((d) => { if (d?.store) setStore((s) => ({ ...s, name: d.store.name || s.name, user: d.store.slug || s.user, desc: d.store.description || s.desc })); })
+      .then((d) => { if (d?.store) setStore((s) => ({ ...s, name: d.store.name || s.name, user: d.store.slug || s.user, desc: d.store.description || s.desc, logo: d.store.logo_url || "", banner: d.store.banner_url || "" })); })
       .catch(() => {});
   }, []);
 
@@ -213,46 +215,95 @@ export default function Dashboard() {
             <Head title={t.nav[1]} />
             <form className="card dform" onSubmit={async (e) => {
               e.preventDefault();
+              if (saving) return;
               const formEl = e.currentTarget;
               const f = new FormData(formEl);
               const title = String(f.get("n") || "").trim();
               const categoryKey = String(f.get("c") || "");
               const price = Number(f.get("p"));
               const description = String(f.get("d") || "");
-              let fileUrl = "";
-              if (fileMode === "link") {
-                fileUrl = String(f.get("link") || "").trim();
-              } else {
-                const fileEl = formEl.elements.namedItem("file") as HTMLInputElement | null;
-                const file = fileEl?.files?.[0];
-                if (file) {
+
+              // Images du produit (au moins une, 8 au plus) → bucket public.
+              const imgEl = formEl.elements.namedItem("images") as HTMLInputElement | null;
+              const imgFiles = imgEl?.files ? Array.from(imgEl.files).slice(0, 8) : [];
+              if (imgFiles.length === 0) { flash(lang === "ar" ? "أضف صورة واحدة على الأقل للمنتج." : "Ajoutez au moins une image du produit."); return; }
+
+              setSaving(true);
+              try {
+                const images: string[] = [];
+                for (const img of imgFiles) {
                   const up = new FormData();
-                  up.append("file", file);
-                  const ures = await fetch("/api/upload", { method: "POST", body: up });
-                  const ud = await ures.json().catch(() => null);
-                  if (ures.ok && ud?.path) fileUrl = ud.path;
-                  else { flash(ud?.message || ud?.error || (lang === "ar" ? "فشل رفع الملف" : "Échec du téléversement")); return; }
+                  up.append("file", img);
+                  up.append("kind", "media");
+                  const ur = await fetch("/api/upload", { method: "POST", body: up });
+                  const ud = await ur.json().catch(() => null);
+                  if (ur.ok && ud?.url) images.push(ud.url);
+                  else { flash(ud?.message || ud?.error || (lang === "ar" ? "فشل رفع صورة" : "Échec du téléversement d'une image")); return; }
                 }
-              }
-              const res = await fetch("/api/products", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ title, categoryKey, price, description, fileUrl }),
-              });
-              const d = await res.json().catch(() => null);
-              if (res.ok && d?.product) {
-                const p = d.product;
-                setProds((x) => [{ id: p.id, title: p.title, catIndex: catIndexOf(p.catKey), price: p.price, status: p.status }, ...x]);
-                setAdding(false);
-                flash(t.pOk);
-              } else {
-                flash(d?.error ? String(d.error).slice(0, 90) : "Erreur");
+
+                // Vidéo de présentation (optionnelle) → bucket public.
+                let videoUrl = "";
+                const vidEl = formEl.elements.namedItem("video") as HTMLInputElement | null;
+                const vid = vidEl?.files?.[0];
+                if (vid) {
+                  const up = new FormData();
+                  up.append("file", vid);
+                  up.append("kind", "media");
+                  const ur = await fetch("/api/upload", { method: "POST", body: up });
+                  const ud = await ur.json().catch(() => null);
+                  if (ur.ok && ud?.url) videoUrl = ud.url;
+                  else { flash(ud?.message || ud?.error || (lang === "ar" ? "فشل رفع الفيديو (قد يكون كبيراً جداً)" : "Échec du téléversement de la vidéo (trop volumineuse ?)")); return; }
+                }
+
+                // Fichier/lien livrable (après paiement) → bucket privé.
+                let fileUrl = "";
+                if (fileMode === "link") {
+                  fileUrl = String(f.get("link") || "").trim();
+                } else {
+                  const fileEl = formEl.elements.namedItem("file") as HTMLInputElement | null;
+                  const file = fileEl?.files?.[0];
+                  if (file) {
+                    const up = new FormData();
+                    up.append("file", file);
+                    const ures = await fetch("/api/upload", { method: "POST", body: up });
+                    const ud = await ures.json().catch(() => null);
+                    if (ures.ok && ud?.path) fileUrl = ud.path;
+                    else { flash(ud?.message || ud?.error || (lang === "ar" ? "فشل رفع الملف" : "Échec du téléversement")); return; }
+                  }
+                }
+
+                const res = await fetch("/api/products", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ title, categoryKey, price, description, fileUrl, images, videoUrl }),
+                });
+                const d = await res.json().catch(() => null);
+                if (res.ok && d?.product) {
+                  const p = d.product;
+                  setProds((x) => [{ id: p.id, title: p.title, catIndex: catIndexOf(p.catKey), price: p.price, status: p.status }, ...x]);
+                  setAdding(false);
+                  flash(t.pOk);
+                } else {
+                  flash(d?.message || (d?.error ? String(d.error).slice(0, 90) : "Erreur"));
+                }
+              } finally {
+                setSaving(false);
               }
             }}>
               <label className="full">{t.pName}<input name="n" required maxLength={120} /></label>
               <label>{t.pCat}<select name="c">{CATS.map((c) => <option key={c.key} value={c.key}>{lang === "ar" ? c.ar : c.fr}</option>)}</select></label>
               <label>{t.pPrice}<input name="p" type="number" min="0" required inputMode="numeric" /></label>
               <label className="full">{t.pDesc}<textarea name="d" style={{ minHeight: 100 }} /></label>
+              <div className="full">
+                <label style={{ marginBottom: 8 }}>{lang === "ar" ? "صور المنتج (يُنصح بـ 5 صور، حتى 8)" : "Images du produit (5 recommandées, jusqu'à 8)"}</label>
+                <input name="images" type="file" accept="image/*" multiple required />
+                <small style={{ color: "var(--mut)", display: "block", marginTop: 6 }}>{lang === "ar" ? "الصورة الأولى تظهر في الكتالوج. هذه الصور عامة لعرض المنتج." : "La 1ʳᵉ image sert de vignette au catalogue. Ces images sont publiques (présentation)."}</small>
+              </div>
+              <div className="full">
+                <label style={{ marginBottom: 8 }}>{lang === "ar" ? "فيديو تعريفي (اختياري)" : "Vidéo de présentation (optionnelle)"}</label>
+                <input name="video" type="file" accept="video/*" />
+                <small style={{ color: "var(--mut)", display: "block", marginTop: 6 }}>{lang === "ar" ? "يُفضَّل فيديو قصير وخفيف." : "Préférez une vidéo courte et légère."}</small>
+              </div>
               <div className="full">
                 <label style={{ marginBottom: 8 }}>{lang === "ar" ? "طريقة تسليم المنتج (بعد تأكيد الدفع)" : "Mode de livraison du produit (après paiement)"}</label>
                 <div className="pills" style={{ marginBottom: 10 }}>
@@ -264,7 +315,7 @@ export default function Dashboard() {
                   : <input name="link" type="url" placeholder={lang === "ar" ? "https://drive.google.com/…" : "https://drive.google.com/…"} dir="ltr" />}
                 <small style={{ color: "var(--mut)", display: "block", marginTop: 6 }}>{lang === "ar" ? "الملف يُخزَّن بأمان؛ الرابط يُسلَّم للمشتري فقط بعد تأكيد الدفع." : "Le fichier est stocké en privé ; le lien n'est remis à l'acheteur qu'après confirmation du paiement."}</small>
               </div>
-              <div className="full row" style={{ justifyContent: "flex-start" }}><button className="btn" type="submit">{t.submit}</button><button className="btn o" type="button" onClick={() => setAdding(false)}>{t.cancel}</button></div>
+              <div className="full row" style={{ justifyContent: "flex-start" }}><button className="btn" type="submit" disabled={saving}>{saving ? (lang === "ar" ? "جارٍ الرفع…" : "Téléversement…") : t.submit}</button><button className="btn o" type="button" onClick={() => setAdding(false)} disabled={saving}>{t.cancel}</button></div>
             </form>
           </>);
         return (<>
@@ -289,20 +340,61 @@ export default function Dashboard() {
           <div className="two">
             <form key={store.name + "|" + store.user} className="card dform" onSubmit={async (e) => {
               e.preventDefault();
-              const f = new FormData(e.currentTarget);
+              if (saving) return;
+              const formEl = e.currentTarget;
+              const f = new FormData(formEl);
               const name = String(f.get("name") || "").trim();
               const description = String(f.get("desc") || "");
-              const res = await fetch("/api/store", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, description }) });
-              const d = await res.json().catch(() => null);
-              if (res.ok && d?.store) { setStore((s) => ({ ...s, name: d.store.name, user: d.store.slug, desc: d.store.description || "" })); flash(t.saved); }
-              else { flash(d?.message || d?.error || "Erreur"); }
+              setSaving(true);
+              try {
+                // Logo + bannière (optionnels) → bucket public. On n'envoie le champ que s'il change.
+                const body: Record<string, any> = { name, description };
+                const logoEl = formEl.elements.namedItem("logo") as HTMLInputElement | null;
+                const bannerEl = formEl.elements.namedItem("banner") as HTMLInputElement | null;
+                for (const [el, key] of [[logoEl, "logoUrl"], [bannerEl, "bannerUrl"]] as const) {
+                  const file = el?.files?.[0];
+                  if (file) {
+                    const up = new FormData();
+                    up.append("file", file);
+                    up.append("kind", "media");
+                    const ur = await fetch("/api/upload", { method: "POST", body: up });
+                    const ud = await ur.json().catch(() => null);
+                    if (ur.ok && ud?.url) body[key] = ud.url;
+                    else { flash(ud?.message || ud?.error || (lang === "ar" ? "فشل رفع الصورة" : "Échec du téléversement")); return; }
+                  }
+                }
+                const res = await fetch("/api/store", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+                const d = await res.json().catch(() => null);
+                if (res.ok && d?.store) { setStore((s) => ({ ...s, name: d.store.name, user: d.store.slug, desc: d.store.description || "", logo: d.store.logo_url || "", banner: d.store.banner_url || "" })); flash(t.saved); }
+                else { flash(d?.message || d?.error || "Erreur"); }
+              } finally {
+                setSaving(false);
+              }
             }}>
               <label className="full">{t.sName}<input name="name" required maxLength={60} defaultValue={store.name} /></label>
-              <label>{t.sUser}<span className="sfx" dir="ltr"><span>dizy.store/</span><input name="user" readOnly dir="ltr" value={store.user || "—"} /></span></label>
+              <label className="full">{t.sUser}
+                <span className="sfx" dir="ltr"><span>dizy.store/boutique/</span><input name="user" readOnly dir="ltr" value={store.user || "—"} /></span>
+                {store.user ? (
+                  <span className="row" style={{ justifyContent: "flex-start", gap: 8, marginTop: 8 }}>
+                    <Link className="btn o s" href={`/boutique/${store.user}`} target="_blank">{lang === "ar" ? "عرض المتجر" : "Voir la boutique"}</Link>
+                    <button className="btn s" type="button" onClick={async () => { try { await navigator.clipboard.writeText(`${location.origin}/boutique/${store.user}`); } catch {} setCopied(true); setTimeout(() => setCopied(false), 2000); }}>{copied ? (lang === "ar" ? "تم النسخ ✓" : "Copié ✓") : (lang === "ar" ? "انسخ الرابط" : "Copier le lien")}</button>
+                  </span>
+                ) : <small>{lang === "ar" ? "يُنشأ الرابط بعد حفظ اسم المتجر." : "Le lien est créé après l'enregistrement du nom."}</small>}
+              </label>
               <label className="full">{t.sDesc}<textarea name="desc" defaultValue={store.desc} style={{ minHeight: 90 }} /></label>
+              <div className="full">
+                <label style={{ marginBottom: 8 }}>{lang === "ar" ? "شعار المتجر (Logo)" : "Logo de la boutique"}</label>
+                {store.logo ? <img src={store.logo} alt="" style={{ width: 56, height: 56, borderRadius: 12, objectFit: "cover", border: "1px solid var(--bd)", marginBottom: 8, display: "block" }} /> : null}
+                <input name="logo" type="file" accept="image/*" />
+              </div>
+              <div className="full">
+                <label style={{ marginBottom: 8 }}>{lang === "ar" ? "بانر المتجر (Banner)" : "Bannière de la boutique"}</label>
+                {store.banner ? <img src={store.banner} alt="" style={{ width: "100%", maxHeight: 120, borderRadius: 12, objectFit: "cover", border: "1px solid var(--bd)", marginBottom: 8, display: "block" }} /> : null}
+                <input name="banner" type="file" accept="image/*" />
+              </div>
               <label>{t.sMethod}<select name="m" defaultValue={store.m}>{t.methods.map((m, i) => <option key={i} value={i}>{m}</option>)}</select></label>
               <label>{t.sAcct}<input name="acct" inputMode="numeric" dir="ltr" defaultValue={store.acct} /><small>{t.sAcctH}</small></label>
-              <div className="full"><button className="btn" type="submit">{t.save}</button></div>
+              <div className="full"><button className="btn" type="submit" disabled={saving}>{saving ? (lang === "ar" ? "جارٍ الحفظ…" : "Enregistrement…") : t.save}</button></div>
             </form>
             <SubCard />
           </div>
