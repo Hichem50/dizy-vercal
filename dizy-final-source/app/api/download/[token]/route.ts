@@ -29,12 +29,22 @@ export async function GET(_req: Request, { params }: { params: { token: string }
     const { data: product } = await admin.from("products").select("title,file_path").eq("id", item.product_id).maybeSingle();
     if (!product || !product.file_path) return NextResponse.json({ error: "FILE_NOT_AVAILABLE" }, { status: 404 });
 
+    // Fichier externe (URL) → tel quel ; fichier dans le stockage privé → lien signé temporaire.
+    let url: string = product.file_path;
+    if (!/^https?:\/\//i.test(url)) {
+      const { data: signed, error: sErr } = await admin.storage.from("product-files").createSignedUrl(url, 300);
+      if (sErr || !signed?.signedUrl) {
+        return NextResponse.json({ error: "FILE_UNAVAILABLE", message: sErr?.message }, { status: 500 });
+      }
+      url = signed.signedUrl;
+    }
+
     await admin
       .from("download_tokens")
       .update({ used_count: (dt.used_count ?? 0) + 1 })
       .eq("id", dt.id);
 
-    return NextResponse.json({ ok: true, url: product.file_path, title: product.title });
+    return NextResponse.json({ ok: true, url, title: product.title });
   } catch (err) {
     return serverError(err);
   }

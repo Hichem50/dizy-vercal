@@ -1,0 +1,47 @@
+import { NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getCurrentUser } from "@/lib/auth/session";
+import { envError, serverError } from "@/lib/server/http";
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+const BUCKET = "product-files";
+const MAX = 50 * 1024 * 1024; // 50 Mo
+
+// POST /api/upload (multipart) → téléverse le fichier produit dans un bucket privé,
+// renvoie son chemin de stockage (jamais une URL publique).
+export async function POST(req: Request) {
+  const e = envError();
+  if (e) return e;
+  try {
+    const user = await getCurrentUser();
+    if (!user || (user.role !== "SELLER" && user.role !== "ADMIN")) {
+      return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
+    }
+    const form = await req.formData();
+    const file = form.get("file");
+    if (!(file instanceof File) || file.size === 0) {
+      return NextResponse.json({ error: "NO_FILE" }, { status: 400 });
+    }
+    if (file.size > MAX) {
+      return NextResponse.json({ error: "TOO_LARGE", message: "Fichier trop volumineux (max 50 Mo)." }, { status: 400 });
+    }
+
+    const admin = createAdminClient();
+    // Crée le bucket privé s'il n'existe pas (ignore l'erreur « existe déjà »).
+    await admin.storage.createBucket(BUCKET, { public: false });
+
+    const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80) || "fichier";
+    const path = `products/${user.id}/${Date.now()}-${safe}`;
+    const buf = Buffer.from(await file.arrayBuffer());
+    const { error } = await admin.storage
+      .from(BUCKET)
+      .upload(path, buf, { contentType: file.type || "application/octet-stream", upsert: false });
+    if (error) return NextResponse.json({ error: "UPLOAD_FAILED", message: error.message }, { status: 500 });
+
+    return NextResponse.json({ ok: true, path });
+  } catch (err) {
+    return serverError(err);
+  }
+}

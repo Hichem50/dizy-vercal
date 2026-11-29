@@ -212,12 +212,23 @@ export default function Dashboard() {
             <Head title={t.nav[1]} />
             <form className="card dform" onSubmit={async (e) => {
               e.preventDefault();
-              const f = new FormData(e.currentTarget);
+              const formEl = e.currentTarget;
+              const f = new FormData(formEl);
               const title = String(f.get("n") || "").trim();
               const categoryKey = String(f.get("c") || "");
               const price = Number(f.get("p"));
               const description = String(f.get("d") || "");
-              const fileUrl = String(f.get("file") || "").trim();
+              let fileUrl = "";
+              const fileEl = formEl.elements.namedItem("file") as HTMLInputElement | null;
+              const file = fileEl?.files?.[0];
+              if (file) {
+                const up = new FormData();
+                up.append("file", file);
+                const ures = await fetch("/api/upload", { method: "POST", body: up });
+                const ud = await ures.json().catch(() => null);
+                if (ures.ok && ud?.path) fileUrl = ud.path;
+                else { flash(ud?.message || ud?.error || (lang === "ar" ? "فشل رفع الملف" : "Échec du téléversement")); return; }
+              }
               const res = await fetch("/api/products", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -237,7 +248,7 @@ export default function Dashboard() {
               <label>{t.pCat}<select name="c">{CATS.map((c) => <option key={c.key} value={c.key}>{lang === "ar" ? c.ar : c.fr}</option>)}</select></label>
               <label>{t.pPrice}<input name="p" type="number" min="0" required inputMode="numeric" /></label>
               <label className="full">{t.pDesc}<textarea name="d" style={{ minHeight: 100 }} /></label>
-              <label className="full">{lang === "ar" ? "رابط ملف المنتج (يُسلَّم للمشتري بعد تأكيد الدفع)" : "Lien du fichier produit (livré à l'acheteur après paiement)"}<input name="file" type="url" placeholder="https://…" dir="ltr" /></label>
+              <label className="full">{lang === "ar" ? "ملف المنتج (يُسلَّم للمشتري بعد تأكيد الدفع)" : "Fichier du produit (livré à l'acheteur après paiement)"}<input name="file" type="file" /></label>
               <div className="full row" style={{ justifyContent: "flex-start" }}><button className="btn" type="submit">{t.submit}</button><button className="btn o" type="button" onClick={() => setAdding(false)}>{t.cancel}</button></div>
             </form>
           </>);
