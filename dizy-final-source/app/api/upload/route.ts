@@ -40,7 +40,10 @@ export async function POST(req: Request) {
 
     // kind=media → bucket PUBLIC : l'URL publique est renvoyée pour affichage direct (catalogue, boutique).
     if (kind === "media") {
+      // Crée le bucket s'il n'existe pas, PUIS force public (au cas où il aurait été créé privé
+      // auparavant — sinon getPublicUrl renvoie une URL qui répond 403 et l'image reste vide).
       await admin.storage.createBucket(MEDIA_BUCKET, { public: true });
+      await admin.storage.updateBucket(MEDIA_BUCKET, { public: true });
       const path = `media/${user.id}/${Date.now()}-${safe}`;
       const { error } = await admin.storage
         .from(MEDIA_BUCKET)
