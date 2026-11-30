@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isAdmin } from "@/lib/server/admin-auth";
+import { notify, storeOwnerId } from "@/lib/server/notify";
 import { envError, serverError } from "@/lib/server/http";
 
 export const dynamic = "force-dynamic";
@@ -64,6 +65,8 @@ export async function POST(req: Request) {
           updated_at: new Date(now).toISOString(),
         })
         .eq("id", pay.subscription_id);
+      const { data: sub } = await db.from("subscriptions").select("store_id").eq("id", pay.subscription_id).maybeSingle();
+      await notify(db, await storeOwnerId(db, sub?.store_id), "SUB_ACTIVE", "");
       return NextResponse.json({ ok: true, status: "ACTIVE" });
     }
 

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useLang } from "@/components/LangProvider";
 import { DASH } from "@/lib/i18n/dash";
 import { Logo } from "@/components/Logo";
+import { NotifBell } from "@/components/NotifBell";
 import { IC } from "@/lib/icons";
 import { CATS } from "@/lib/data";
 
@@ -41,6 +42,18 @@ export default function Dashboard() {
   const [saving, setSaving] = useState(false);
   const [fileMode, setFileMode] = useState<"file" | "link">("file");
   const [prods, setProds] = useState<DProd[]>([]);
+  const [editProd, setEditProd] = useState<DProd | null>(null);
+
+  async function delProduct(p: DProd) {
+    if (typeof window !== "undefined" && !window.confirm(lang === "ar" ? `حذف «${p.title}»؟` : `Supprimer « ${p.title} » ?`)) return;
+    const res = await fetch(`/api/products/${p.id}`, { method: "DELETE" });
+    const d = await res.json().catch(() => null);
+    if (res.ok) {
+      if (d?.archived) { setProds((x) => x.map((q) => (q.id === p.id ? { ...q, status: "REJECTED" } : q))); flash(lang === "ar" ? "له مبيعات، فأُزيل من الكتالوج (محفوظ للسجل)." : "A des ventes : retiré du catalogue (conservé pour l'historique)."); }
+      else { setProds((x) => x.filter((q) => q.id !== p.id)); flash(lang === "ar" ? "تم الحذف." : "Supprimé."); }
+      loadOverview();
+    } else { flash("Erreur"); }
+  }
 
   // Charge les produits réels de la boutique du vendeur.
   useEffect(() => {
@@ -75,6 +88,28 @@ export default function Dashboard() {
   const [wallet, setWallet] = useState<Wallet | null>(null);
   const loadWallet = () => fetch("/api/wallet").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && typeof d.available === "number") setWallet(d); }).catch(() => {});
   useEffect(() => { loadWallet(); }, []);
+
+  type Overview = { products: number; sales: number; revenue: number; customers: number; reviewsCount: number; avgRating: number };
+  const [ov, setOv] = useState<Overview | null>(null);
+  const loadOverview = () => fetch("/api/seller/overview").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && typeof d.revenue === "number") setOv(d); }).catch(() => {});
+  useEffect(() => { loadOverview(); }, []);
+  // Charge les données réelles selon la page ouverte.
+  useEffect(() => {
+    if (page === "orders" || page === "customers" || page === "overview") loadSellerOrders();
+    if (page === "reviews") loadSellerReviews();
+    if (page === "overview") loadOverview();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page]);
+
+  type SellerOrder = { id: string; productTitle: string; buyerName: string; buyerEmail: string; amount: number; method: string; reference: string; status: string; createdAt: string };
+  type Customer = { name: string; email: string; orders: number; spent: number };
+  const [sorders, setSorders] = useState<SellerOrder[]>([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const loadSellerOrders = () => fetch("/api/seller/orders").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) { setSorders(d.orders ?? []); setCustomers(d.customers ?? []); } }).catch(() => {});
+
+  type SReview = { id: string; productTitle: string; rating: number; comment: string | null; sellerReply: string | null; buyerName: string; createdAt: string };
+  const [sreviews, setSreviews] = useState<{ reviews: SReview[]; average: number; count: number }>({ reviews: [], average: 0, count: 0 });
+  const loadSellerReviews = () => fetch("/api/seller/reviews").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setSreviews(d); }).catch(() => {});
   const [toast, setToast] = useState("");
   const [me, setMe] = useState<{ fullName: string | null; email: string } | null>(null);
 
@@ -246,14 +281,23 @@ export default function Dashboard() {
         return (<>
           <Head title={t.hi + (me ? ", " + (me.fullName || me.email.split("@")[0]) : "")} sub={me?.email || t.hs} btn={live ? addBtn : undefined} />
           <section className="g4">
-            <StatCard k={t.s1} v="0" u={cur} /><StatCard k={t.s2} v="0" /><StatCard k={t.s3} v="0" /><StatCard k={t.s4} v="0 %" />
+            <StatCard k={t.s1} v={String(ov?.revenue ?? 0)} u={cur} />
+            <StatCard k={t.s2} v={String(ov?.sales ?? 0)} />
+            <StatCard k={lang === "ar" ? "المنتجات" : "Produits"} v={String(ov?.products ?? 0)} />
+            <StatCard k={lang === "ar" ? "العملاء" : "Clients"} v={String(ov?.customers ?? 0)} />
           </section>
           <section className="two">
             <div className="card"><div className="row"><h2 style={{ fontSize: 17 }}>{t.salesOverview}</h2><span className="k">{t.l30}</span></div><div className="chart">{t.noSale}</div></div>
             <SubCard />
           </section>
           <section className="two">
-            <div className="card"><div className="row"><h2 style={{ fontSize: 17 }}>{t.recent}</h2></div><Empty h={t.noOrders} p={t.noOrdersT} /></div>
+            <div className="card"><div className="row"><h2 style={{ fontSize: 17 }}>{t.recent}</h2></div>
+              {sorders.length > 0 ? (
+                <table className="tbl"><tbody>{sorders.slice(0, 5).map((o) => (
+                  <tr key={o.id}><td>{o.productTitle}</td><td className="n">{money(o.amount)}</td><td><span className={"chip " + (o.status === "PAID" ? "ok" : o.status === "REFUNDED" ? "er" : "wa")}>{o.status}</span></td></tr>
+                ))}</tbody></table>
+              ) : <Empty h={t.noOrders} p={t.noOrdersT} />}
+            </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}><PayCard /></div>
           </section>
         </>);
@@ -368,20 +412,94 @@ export default function Dashboard() {
           </>);
         return (<>
           <Head title={t.nav[1]} btn={addBtn} />
+          {editProd ? (
+            <form className="card dform" onSubmit={async (e) => {
+              e.preventDefault();
+              const f = new FormData(e.currentTarget);
+              const title = String(f.get("n") || "").trim();
+              const categoryKey = String(f.get("c") || "");
+              const price = Number(f.get("p"));
+              const res = await fetch(`/api/products/${editProd!.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, categoryKey, price }) });
+              if (res.ok) {
+                setProds((x) => x.map((q) => (q.id === editProd!.id ? { ...q, title, price, catIndex: catIndexOf(categoryKey) } : q)));
+                setEditProd(null); flash(t.saved); loadOverview();
+              } else { flash("Erreur"); }
+            }}>
+              <h2 className="full" style={{ fontSize: 17, margin: 0 }}>{lang === "ar" ? "تعديل المنتج" : "Modifier le produit"}</h2>
+              <label className="full">{t.pName}<input name="n" required maxLength={120} defaultValue={editProd.title} /></label>
+              <label>{t.pCat}<select name="c" defaultValue={CATS[editProd.catIndex]?.key}>{CATS.map((c) => <option key={c.key} value={c.key}>{lang === "ar" ? c.ar : c.fr}</option>)}</select></label>
+              <label>{t.pPrice}<input name="p" type="number" min="0" required inputMode="numeric" defaultValue={editProd.price} /></label>
+              <span className="full k" style={{ fontSize: 13 }}>{lang === "ar" ? "لتغيير الصور أو الملف، احذف المنتج وأعد إضافته." : "Pour changer les images ou le fichier, supprimez puis recréez le produit."}</span>
+              <div className="full row" style={{ justifyContent: "flex-start" }}><button className="btn" type="submit">{t.save}</button><button className="btn o" type="button" onClick={() => setEditProd(null)}>{t.cancel}</button></div>
+            </form>
+          ) : null}
           <div className="card">
             {prods.length ? (
-              <div className="tw"><table><thead><tr>{t.colP.map((c) => <th key={c}>{c}</th>)}</tr></thead><tbody>
-                {prods.map((p) => <tr key={p.id}><td>{p.title}</td><td>{CATS[p.catIndex] ? (lang === "ar" ? CATS[p.catIndex].ar : CATS[p.catIndex].fr) : "—"}</td><td className="n">{money(p.price)}</td><td><span className={"chip " + (p.status === "APPROVED" ? "ok" : p.status === "REJECTED" ? "er" : "wa")}>{p.status === "APPROVED" ? (lang === "ar" ? "منشور" : "Publié") : p.status === "REJECTED" ? (lang === "ar" ? "مرفوض" : "Refusé") : t.pending}</span></td></tr>)}
+              <div className="tw"><table><thead><tr>{t.colP.map((c) => <th key={c}>{c}</th>)}<th></th></tr></thead><tbody>
+                {prods.map((p) => <tr key={p.id}><td>{p.title}</td><td>{CATS[p.catIndex] ? (lang === "ar" ? CATS[p.catIndex].ar : CATS[p.catIndex].fr) : "—"}</td><td className="n">{money(p.price)}</td><td><span className={"chip " + (p.status === "APPROVED" ? "ok" : p.status === "REJECTED" ? "er" : "wa")}>{p.status === "APPROVED" ? (lang === "ar" ? "منشور" : "Publié") : p.status === "REJECTED" ? (lang === "ar" ? "مرفوض" : "Refusé") : t.pending}</span></td>
+                  <td className="n" style={{ whiteSpace: "nowrap" }}>
+                    <button className="btn o s" onClick={() => { setEditProd(p); setAdding(false); }}>{lang === "ar" ? "تعديل" : "Modifier"}</button>{" "}
+                    <button className="btn s" style={{ background: "var(--er,#d33)", color: "#fff" }} onClick={() => delProduct(p)}>{lang === "ar" ? "حذف" : "Supprimer"}</button>
+                  </td></tr>)}
               </tbody></table></div>
             ) : <Empty h={t.noProd} p={t.noProdT} />}
           </div>
         </>);
-      case "orders": return <><Head title={t.nav[2]} /><div className="card"><Empty h={t.noOrders} p={t.noOrdersT} /></div></>;
-      case "customers": return <><Head title={t.nav[3]} /><div className="card"><Empty h={t.noCustomers} p={t.noCustomersT} /></div></>;
+      case "orders": return <><Head title={t.nav[2]} /><div className="card">
+        {sorders.length > 0 ? (
+          <div className="tw"><table>
+            <thead><tr><th>{lang === "ar" ? "المنتج" : "Produit"}</th><th>{lang === "ar" ? "المشتري" : "Acheteur"}</th><th>{lang === "ar" ? "المبلغ" : "Montant"}</th><th>{lang === "ar" ? "الطريقة" : "Moyen"}</th><th>{lang === "ar" ? "الحالة" : "Statut"}</th><th>{lang === "ar" ? "التاريخ" : "Date"}</th></tr></thead>
+            <tbody>{sorders.map((o) => (
+              <tr key={o.id}><td>{o.productTitle}</td><td dir="ltr">{o.buyerEmail || o.buyerName}</td><td className="n">{money(o.amount)}</td><td>{o.method}</td><td><span className={"chip " + (o.status === "PAID" ? "ok" : o.status === "REFUNDED" ? "er" : "wa")}>{o.status}</span></td><td dir="ltr">{new Date(o.createdAt).toLocaleDateString()}</td></tr>
+            ))}</tbody>
+          </table></div>
+        ) : <Empty h={t.noOrders} p={t.noOrdersT} />}
+      </div></>;
+      case "customers": return <><Head title={t.nav[3]} /><div className="card">
+        {customers.length > 0 ? (
+          <div className="tw"><table>
+            <thead><tr><th>{lang === "ar" ? "العميل" : "Client"}</th><th>{lang === "ar" ? "الطلبات" : "Commandes"}</th><th>{lang === "ar" ? "إجمالي الإنفاق" : "Total dépensé"}</th></tr></thead>
+            <tbody>{customers.map((c, i) => (
+              <tr key={i}><td dir="ltr">{c.email || c.name}</td><td className="n">{c.orders}</td><td className="n">{money(c.spent)}</td></tr>
+            ))}</tbody>
+          </table></div>
+        ) : <Empty h={t.noCustomers} p={t.noCustomersT} />}
+      </div></>;
       case "earnings":
         return <><Head title={t.nav[4]} /><section className="g4"><StatCard k={t.e1} v={String(wallet?.available ?? 0)} u={cur} /><StatCard k={t.e2} v={String(wallet?.pending ?? 0)} u={cur} /><StatCard k={t.e3} v={String(wallet?.withdrawn ?? 0)} u={cur} /></section><section className="two"><div className="card"><h2 style={{ fontSize: 17 }}>{t.wHist}</h2>{wallet && wallet.payouts.length > 0 ? (<table className="tbl"><thead><tr><th>{lang === "ar" ? "المبلغ" : "Montant"}</th><th>{lang === "ar" ? "الطريقة" : "Moyen"}</th><th>{lang === "ar" ? "الحالة" : "Statut"}</th><th>{lang === "ar" ? "المرجع" : "Référence"}</th></tr></thead><tbody>{wallet.payouts.map((p) => (<tr key={p.id}><td className="n">{p.amount} {cur}</td><td>{p.method}</td><td><span className={"chip" + (p.status === "PAID" ? " ok" : " wa")}>{payoutStatusLabel(p.status)}</span></td><td dir="ltr">{p.reference || "—"}</td></tr>))}</tbody></table>) : <Empty h={t.noWithdraw} p={t.eMin} />}</div><PayCard /></section></>;
       case "analytics": return <><Head title={t.nav[5]} /><section className="g4"><StatCard k={t.aViews} v="0" /><StatCard k={t.aConv} v="0 %" /></section><div className="card"><h2 style={{ fontSize: 17 }}>{t.aTop}</h2><Empty h={t.aTop} p={t.aNone} /></div></>;
-      case "reviews": return <><Head title={t.nav[6]} /><section className="g4"><StatCard k={t.rAvg} v="—" /></section><div className="card"><Empty h={t.noRev} p={t.noRevT} /></div></>;
+      case "reviews": return <><Head title={t.nav[6]} />
+        <section className="g4"><StatCard k={t.rAvg} v={sreviews.count ? String(sreviews.average) : "—"} /><StatCard k={lang === "ar" ? "عدد التقييمات" : "Nombre d'avis"} v={String(sreviews.count)} /></section>
+        <div className="card">
+          {sreviews.reviews.length > 0 ? (
+            <div className="col" style={{ gap: 16 }}>{sreviews.reviews.map((rv) => (
+              <div key={rv.id} className="col" style={{ gap: 6, borderBottom: "1px solid var(--bd)", paddingBottom: 12 }}>
+                <div className="row" style={{ justifyContent: "space-between" }}>
+                  <b style={{ fontSize: 14 }}>{rv.productTitle}</b>
+                  <span style={{ color: "#f5a623" }}>{"★".repeat(rv.rating)}<span style={{ color: "var(--bd)" }}>{"★".repeat(5 - rv.rating)}</span></span>
+                </div>
+                <span className="k" style={{ fontSize: 13 }}>{rv.buyerName}</span>
+                {rv.comment ? <p style={{ margin: 0 }}>{rv.comment}</p> : null}
+                {rv.sellerReply ? (
+                  <p className="k" style={{ margin: "2px 0 0", paddingInlineStart: 12, borderInlineStart: "2px solid var(--bd)" }}><b>{lang === "ar" ? "ردّك: " : "Votre réponse : "}</b>{rv.sellerReply}</p>
+                ) : (
+                  <form className="row" style={{ gap: 8, marginTop: 4 }} onSubmit={async (e) => {
+                    e.preventDefault();
+                    const f = new FormData(e.currentTarget);
+                    const reply = String(f.get("reply") || "").trim();
+                    if (!reply) return;
+                    const res = await fetch("/api/seller/reviews", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reviewId: rv.id, reply }) });
+                    if (res.ok) { flash(lang === "ar" ? "تم نشر ردّك." : "Réponse publiée."); loadSellerReviews(); }
+                    else { flash("Erreur"); }
+                  }}>
+                    <input name="reply" placeholder={lang === "ar" ? "ردّ على هذا التقييم…" : "Répondre à cet avis…"} style={{ flex: 1 }} />
+                    <button className="btn s" type="submit">{lang === "ar" ? "ردّ" : "Répondre"}</button>
+                  </form>
+                )}
+              </div>
+            ))}</div>
+          ) : <Empty h={t.noRev} p={t.noRevT} />}
+        </div></>;
       case "store":
         return (<>
           <Head title={t.nav[7]} btn={<Link className="btn o" href="/shop">{I("store")}{t.shopView}</Link>} />
@@ -508,10 +626,11 @@ export default function Dashboard() {
         {me ? (
           <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px", border: "1px solid var(--bd)", borderRadius: 12 }}>
             <span style={{ width: 34, height: 34, flex: "none", borderRadius: "50%", background: "var(--tint)", color: "var(--pk)", display: "grid", placeItems: "center", fontWeight: 700 }}>{(me.fullName || me.email)[0]?.toUpperCase()}</span>
-            <span style={{ minWidth: 0 }}>
+            <span style={{ minWidth: 0, flex: 1 }}>
               <b style={{ fontSize: 13, display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{me.fullName || me.email.split("@")[0]}</b>
               <span className="k" dir="ltr" style={{ fontSize: 11, display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{me.email}</span>
             </span>
+            <NotifBell />
           </div>
         ) : null}
         <nav>

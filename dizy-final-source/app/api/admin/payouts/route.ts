@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isAdmin } from "@/lib/server/admin-auth";
+import { notify, storeOwnerId } from "@/lib/server/notify";
 import { envError, serverError } from "@/lib/server/http";
 
 export const dynamic = "force-dynamic";
@@ -44,7 +45,7 @@ export async function POST(req: Request) {
     if (!id) return NextResponse.json({ error: "INVALID_INPUT" }, { status: 400 });
 
     const db = createAdminClient();
-    const { data: payout } = await db.from("payouts").select("id,status").eq("id", id).maybeSingle();
+    const { data: payout } = await db.from("payouts").select("id,status,amount,store_id").eq("id", id).maybeSingle();
     if (!payout) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
     if (payout.status === "PAID") return NextResponse.json({ ok: true, status: "PAID" });
 
@@ -53,6 +54,7 @@ export async function POST(req: Request) {
       .update({ status: "PAID", reference: reference || null, processed_at: new Date().toISOString() })
       .eq("id", id);
     if (error) return NextResponse.json({ error: "UPDATE_FAILED", message: error.message }, { status: 500 });
+    await notify(db, await storeOwnerId(db, payout.store_id), "PAYOUT_PAID", String(payout.amount));
     return NextResponse.json({ ok: true, status: "PAID" });
   } catch (err) {
     return serverError(err);

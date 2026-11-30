@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isAdmin } from "@/lib/server/admin-auth";
+import { notify, productOwnerId } from "@/lib/server/notify";
 import { envError, serverError } from "@/lib/server/http";
 import crypto from "crypto";
 
@@ -74,7 +75,7 @@ export async function POST(req: Request) {
     await db.from("orders").update({ status: "PAID", updated_at: new Date().toISOString() }).eq("id", id);
 
     // Émet un jeton de téléchargement par article de la commande (s'il n'existe pas déjà).
-    const { data: items } = await db.from("order_items").select("id").eq("order_id", id);
+    const { data: items } = await db.from("order_items").select("id,product_id").eq("order_id", id);
     for (const it of items ?? []) {
       const { data: existing } = await db.from("download_tokens").select("id").eq("order_item_id", it.id).maybeSingle();
       if (!existing) {
@@ -85,6 +86,18 @@ export async function POST(req: Request) {
           expires_at: new Date(Date.now() + WEEK_MS).toISOString(),
         });
       }
+    }
+
+    // Notifications : l'acheteur (commande prête) et le(s) vendeur(s) (nouvelle vente).
+    const first = (items ?? [])[0];
+    let title = "";
+    if (first) {
+      const { data: p } = await db.from("products").select("title").eq("id", first.product_id).maybeSingle();
+      title = p?.title ?? "";
+    }
+    await notify(db, order.buyer_id, "ORDER_READY", title);
+    for (const it of items ?? []) {
+      await notify(db, await productOwnerId(db, it.product_id), "SALE", title);
     }
     return NextResponse.json({ ok: true, status: "PAID" });
   } catch (err) {

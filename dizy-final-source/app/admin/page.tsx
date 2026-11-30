@@ -12,6 +12,8 @@ const A = {
     tabs: ["Boutiques", "Produits", "Paiements", "Retraits", "Commandes", "Utilisateurs", "Réglages"],
     pendingPayouts: "Demandes de retrait", cAccount: "Compte", payNow: "Marquer payé", refPrompt: "Référence du virement (facultatif) :",
     pouDone: "Retrait marqué comme payé.", pouPaid: "Payé", pouReq: "En attente", noPayouts: "Aucune demande de retrait.",
+    cOwner: "Propriétaire", cStatus: "Statut", approveStore: "Approuver", suspendStore: "Suspendre", noStores: "Aucune boutique.",
+    storeApproved: "Boutique approuvée.", storeSuspended: "Boutique suspendue.",
     pendingStores: "Boutiques en attente", pendingProducts: "Produits en attente", pendingPay: "Paiements à confirmer",
     none: "Rien en attente pour le moment.", settings: "Comptes de réception et prix",
     priceLbl: "Prix de l'abonnement annuel (DZD)", save: "Enregistrer", saved: "Réglages enregistrés.",
@@ -36,6 +38,8 @@ const A = {
     tabs: ["المتاجر", "المنتجات", "المدفوعات", "السحوبات", "الطلبات", "المستخدمون", "الإعدادات"],
     pendingPayouts: "طلبات السحب", cAccount: "الحساب", payNow: "تحديد كمدفوع", refPrompt: "مرجع التحويل (اختياري):",
     pouDone: "تم تحديد السحب كمدفوع.", pouPaid: "مدفوع", pouReq: "قيد الانتظار", noPayouts: "لا توجد طلبات سحب.",
+    cOwner: "المالك", cStatus: "الحالة", approveStore: "موافقة", suspendStore: "تعليق", noStores: "لا توجد متاجر.",
+    storeApproved: "تمت الموافقة على المتجر.", storeSuspended: "تم تعليق المتجر.",
     pendingStores: "متاجر قيد المراجعة", pendingProducts: "منتجات قيد المراجعة", pendingPay: "مدفوعات للتأكيد",
     none: "لا شيء قيد الانتظار حاليًا.", settings: "حسابات الاستلام والسعر",
     priceLbl: "سعر الاشتراك السنوي (د.ج)", save: "حفظ", saved: "تم حفظ الإعدادات.",
@@ -62,6 +66,7 @@ type Pay = { id: string; method: string; reference: string; amount: number; stor
 type Ord = { id: string; title: string | null; buyerEmail: string | null; method: string; reference: string; amount: number; receiptUrl: string | null };
 type Usr = { id: string; email: string; fullName: string | null; role: string; createdAt: string };
 type Pou = { id: string; amount: number; method: string; accountInfo: string; status: string; reference: string | null; storeName: string | null };
+type Str = { id: string; name: string; slug: string; status: string; ownerEmail: string };
 
 export default function Admin() {
   const { lang, setLang, money } = useLang();
@@ -83,6 +88,8 @@ export default function Admin() {
   const [usrStatus, setUsrStatus] = useState<"idle" | "loading" | "ok">("idle");
   const [pous, setPous] = useState<Pou[]>([]);
   const [pouStatus, setPouStatus] = useState<"idle" | "loading" | "ok">("idle");
+  const [strs, setStrs] = useState<Str[]>([]);
+  const [strStatus, setStrStatus] = useState<"idle" | "loading" | "ok">("idle");
   const flash = (m: string) => { setToast(m); setTimeout(() => setToast(""), 2400); };
   const I = (k: string) => <svg className="i" viewBox="0 0 24 24"><path d={IC[k]} /></svg>;
 
@@ -148,6 +155,15 @@ export default function Admin() {
       .catch(() => setPouStatus("ok"));
   }, []);
 
+  const loadStores = useCallback(() => {
+    setStrStatus("loading");
+    fetch("/api/admin/stores")
+      .then((r) => (r.ok ? r.json() : { stores: [] }))
+      .then((d) => { setStrs(d.stores ?? []); setStrStatus("ok"); })
+      .catch(() => setStrStatus("ok"));
+  }, []);
+
+  useEffect(() => { if (authed && tab === 0) loadStores(); }, [authed, tab, loadStores]);
   useEffect(() => { if (authed && tab === 1) load(); }, [authed, tab, load]);
   useEffect(() => { if (authed && tab === 2) loadPayments(); }, [authed, tab, loadPayments]);
   useEffect(() => { if (authed && tab === 3) loadPayouts(); }, [authed, tab, loadPayouts]);
@@ -200,6 +216,12 @@ export default function Admin() {
       body: JSON.stringify({ id, action }),
     });
     if (res.ok) { setOrds((x) => x.filter((o) => o.id !== id)); flash(action === "confirm" ? t.orderConfirmed : t.orderRejected); }
+    else { flash("Erreur"); }
+  }
+
+  async function markStore(id: string, action: "approve" | "suspend") {
+    const res = await fetch("/api/admin/stores", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, action }) });
+    if (res.ok) { setStrs((x) => x.map((s) => (s.id === id ? { ...s, status: action === "approve" ? "ACTIVE" : "SUSPENDED" } : s))); flash(action === "approve" ? t.storeApproved : t.storeSuspended); }
     else { flash("Erreur"); }
   }
 
@@ -382,6 +404,32 @@ export default function Admin() {
     );
   }
 
+  function StoresTab() {
+    if (strStatus === "loading") return <div className="card"><div className="empty">{I("clock")}<b>{t.loading}</b></div></div>;
+    if (strs.length === 0) return <div className="card"><div className="empty">{I("store")}<b>{t.pendingStores}</b><span>{t.noStores}</span></div></div>;
+    const badge = (s: string) => s === "ACTIVE" ? "ok" : s === "SUSPENDED" ? "er" : "wa";
+    return (
+      <div className="card">
+        <div className="tw"><table>
+          <thead><tr><th>{t.cStore}</th><th>{t.cOwner}</th><th>{t.cStatus}</th><th></th></tr></thead>
+          <tbody>
+            {strs.map((s) => (
+              <tr key={s.id}>
+                <td>{s.name}<br /><span className="k" dir="ltr" style={{ fontSize: 12 }}>/boutique/{s.slug}</span></td>
+                <td dir="ltr">{s.ownerEmail}</td>
+                <td><span className={"chip " + badge(s.status)}>{s.status}</span></td>
+                <td className="n" style={{ whiteSpace: "nowrap" }}>
+                  {s.status !== "ACTIVE" ? <button className="btn s" onClick={() => markStore(s.id, "approve")}>{t.approveStore}</button> : null}{" "}
+                  {s.status !== "SUSPENDED" ? <button className="btn o s" onClick={() => markStore(s.id, "suspend")}>{t.suspendStore}</button> : null}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table></div>
+      </div>
+    );
+  }
+
   // ----- Panneau admin (connecté) -----
   return (
     <div style={{ maxWidth: 1100, margin: "0 auto", padding: "20px" }}>
@@ -398,7 +446,7 @@ export default function Admin() {
       <div className="pills" style={{ margin: "16px 0" }}>
         {t.tabs.map((x, i) => <button key={i} aria-pressed={tab === i} onClick={() => setTab(i)}>{x}</button>)}
       </div>
-      {tab === 0 && empty(t.pendingStores)}
+      {tab === 0 && <StoresTab />}
       {tab === 1 && <ProductsTab />}
       {tab === 2 && <PaymentsTab />}
       {tab === 3 && <PayoutsTab />}

@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useLang } from "@/components/LangProvider";
 import { useCart } from "@/components/CartProvider";
 import { Logo } from "@/components/Logo";
+import { NotifBell } from "@/components/NotifBell";
 
 type Me = { fullName: string | null; email: string; role: string };
 
@@ -74,6 +75,7 @@ export function PublicHeader() {
               {me.role === "SELLER" || me.role === "ADMIN" ? (
                 <Link className="lk" href="/dashboard">{sellerSpace}</Link>
               ) : null}
+              <NotifBell />
               <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <span style={{ width: 30, height: 30, flex: "none", borderRadius: "50%", background: "var(--tint)", color: "var(--pk)", display: "grid", placeItems: "center", fontWeight: 700, fontSize: 13 }} title={me.email}>
                   {(name || me.email)[0]?.toUpperCase()}

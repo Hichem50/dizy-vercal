@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isAdmin } from "@/lib/server/admin-auth";
 import { toApiProduct, PRODUCT_SELECT } from "@/lib/server/products";
+import { notify, storeOwnerId } from "@/lib/server/notify";
 import { envError, serverError } from "@/lib/server/http";
 
 export const dynamic = "force-dynamic";
@@ -39,11 +40,14 @@ export async function POST(req: Request) {
     }
     const db = createAdminClient();
     const status = action === "approve" ? "APPROVED" : "REJECTED";
+    const { data: prod } = await db.from("products").select("title,store_id").eq("id", id).maybeSingle();
     const { error } = await db
       .from("products")
       .update({ status, updated_at: new Date().toISOString() })
       .eq("id", id);
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    const ownerId = await storeOwnerId(db, prod?.store_id);
+    await notify(db, ownerId, action === "approve" ? "PRODUCT_APPROVED" : "PRODUCT_REJECTED", prod?.title ?? "");
     return NextResponse.json({ ok: true, status });
   } catch (e) {
     return serverError(e);
