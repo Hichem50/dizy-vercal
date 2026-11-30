@@ -31,6 +31,24 @@ export default function ProductPage() {
   const [media, setMedia] = useState<{ images: string[]; videoUrl: string | null }>({ images: [], videoUrl: null });
   const [shot, setShot] = useState(0); // image active dans la galerie
 
+  type Review = { rating: number; comment: string | null; sellerReply: string | null; buyerName: string; createdAt: string };
+  const [revs, setRevs] = useState<{ average: number; count: number; mine: { rating: number; comment: string | null } | null; reviews: Review[] }>({ average: 0, count: 0, mine: null, reviews: [] });
+  const [canReview, setCanReview] = useState(false);
+  const [revBusy, setRevBusy] = useState(false);
+  const [revMsg, setRevMsg] = useState("");
+
+  const loadReviews = () => fetch(`/api/reviews?productId=${id}`).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setRevs(d); }).catch(() => {});
+  useEffect(() => {
+    if (mock) return;
+    loadReviews();
+    // Peut-il évaluer ? (a acheté ce produit)
+    fetch("/api/orders?mine=1").then((r) => (r.ok ? r.json() : null)).then((d) => {
+      const bought = (d?.orders ?? []).some((o: any) => o.productId === id && o.status === "PAID");
+      setCanReview(bought);
+    }).catch(() => {});
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, mock]);
+
   useEffect(() => {
     if (mock) return;
     let on = true;
@@ -80,6 +98,12 @@ export default function ProductPage() {
 
   const inCart = items.includes(view.id);
   const related = PRODUCTS.filter((x) => x.id !== view!.id).slice(0, 4);
+
+  const Stars = ({ n, size = 16 }: { n: number; size?: number }) => (
+    <span aria-label={`${n}/5`} style={{ color: "#f5a623", fontSize: size, letterSpacing: 1 }}>
+      {"★★★★★".slice(0, Math.round(n))}<span style={{ color: "var(--bd)" }}>{"★★★★★".slice(Math.round(n))}</span>
+    </span>
+  );
 
   return (
     <>
@@ -194,7 +218,53 @@ export default function ProductPage() {
           <span className="k">{t.incv}</span>
         </div>
       </div>
-      <div className="card"><h2>{t.rev}</h2><span className="k">{t.norev}</span></div>
+      <div className="card">
+        <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
+          <h2 style={{ margin: 0 }}>{t.rev}</h2>
+          {revs.count > 0 ? <span className="row" style={{ gap: 8 }}><Stars n={revs.average} /> <b>{revs.average}</b> <span className="k">({revs.count})</span></span> : null}
+        </div>
+
+        {canReview ? (
+          <form className="col" style={{ gap: 8, marginTop: 10, borderBottom: "1px solid var(--bd)", paddingBottom: 14 }} onSubmit={async (e) => {
+            e.preventDefault();
+            if (revBusy) return;
+            const f = new FormData(e.currentTarget);
+            const rating = Number(f.get("rating"));
+            const comment = String(f.get("comment") || "");
+            setRevBusy(true); setRevMsg("");
+            try {
+              const res = await fetch("/api/reviews", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ productId: view!.id, rating, comment }) });
+              const d = await res.json().catch(() => null);
+              if (res.ok) { setRevMsg(lang === "ar" ? "شكراً! نُشر تقييمك." : "Merci ! Votre avis est publié."); loadReviews(); }
+              else { setRevMsg(d?.message || (lang === "ar" ? "تعذّر نشر التقييم." : "Échec de l'envoi.")); }
+            } finally { setRevBusy(false); }
+          }}>
+            <span className="k">{revs.mine ? (lang === "ar" ? "عدّل تقييمك" : "Modifier votre avis") : (lang === "ar" ? "قيّم هذا المنتج" : "Évaluez ce produit")}</span>
+            <label style={{ fontSize: 13 }}>{lang === "ar" ? "النجوم" : "Note"}
+              <select name="rating" defaultValue={String(revs.mine?.rating ?? 5)}>
+                {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{"★".repeat(n)} ({n})</option>)}
+              </select>
+            </label>
+            <textarea name="comment" defaultValue={revs.mine?.comment ?? ""} placeholder={lang === "ar" ? "تعليقك (اختياري)" : "Votre commentaire (optionnel)"} style={{ minHeight: 70 }} />
+            <div className="row" style={{ justifyContent: "flex-start", gap: 8 }}>
+              <button className="btn" type="submit" disabled={revBusy}>{revBusy ? "…" : (revs.mine ? (lang === "ar" ? "تحديث" : "Mettre à jour") : (lang === "ar" ? "نشر التقييم" : "Publier l'avis"))}</button>
+              {revMsg ? <span className="ok" style={{ margin: 0 }}>{revMsg}</span> : null}
+            </div>
+          </form>
+        ) : null}
+
+        {revs.reviews.length > 0 ? (
+          <div className="col" style={{ gap: 14, marginTop: 12 }}>
+            {revs.reviews.map((rv, i) => (
+              <div key={i} className="col" style={{ gap: 4 }}>
+                <div className="row" style={{ justifyContent: "flex-start", gap: 8 }}><Stars n={rv.rating} size={14} /><b style={{ fontSize: 14 }}>{rv.buyerName}</b></div>
+                {rv.comment ? <p style={{ margin: 0 }}>{rv.comment}</p> : null}
+                {rv.sellerReply ? <p className="k" style={{ margin: "2px 0 0", paddingInlineStart: 12, borderInlineStart: "2px solid var(--bd)" }}><b>{lang === "ar" ? "ردّ البائع: " : "Réponse du vendeur : "}</b>{rv.sellerReply}</p> : null}
+              </div>
+            ))}
+          </div>
+        ) : <span className="k" style={{ display: "block", marginTop: 10 }}>{t.norev}</span>}
+      </div>
       <section>
         <div className="sec-h"><h2>{t.rel}</h2></div>
         <div className="grid">{related.map((r) => <ProductCard key={r.id} id={r.id} />)}</div>

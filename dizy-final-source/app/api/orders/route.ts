@@ -44,7 +44,7 @@ export async function GET(req: Request) {
           .maybeSingle();
         token = dt?.token ?? null;
       }
-      out.push({ id: o.id, status: o.status, title, price: o.total, token });
+      out.push({ id: o.id, status: o.status, title, price: o.total, token, productId: item?.product_id ?? null });
     }
     return NextResponse.json({ orders: out });
   } catch (err) {
