@@ -3,13 +3,30 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { registerSchema } from "@/lib/validation";
 import { envError, serverError } from "@/lib/server/http";
+import { hitLimit, sweep } from "@/lib/server/rate-limit";
 
 export const dynamic = "force-dynamic";
+
+function clientIp(req: Request): string {
+  const xff = req.headers.get("x-forwarded-for") || "";
+  return xff.split(",")[0].trim() || req.headers.get("x-real-ip") || "unknown";
+}
 
 export async function POST(req: Request) {
   const envErr = envError();
   if (envErr) return envErr;
   try {
+    // Anti-spam d'inscriptions : limite souple par IP (large, car les réseaux mobiles
+    // algériens partagent beaucoup d'IP via NAT — on évite de bloquer de vrais utilisateurs).
+    sweep();
+    const reg = hitLimit("register:" + clientIp(req), 10, 60 * 60_000, 30 * 60_000);
+    if (!reg.allowed) {
+      return NextResponse.json(
+        { error: "TOO_MANY_ATTEMPTS", message: "Trop d'inscriptions depuis ce réseau. Réessayez plus tard." },
+        { status: 429, headers: { "Retry-After": String(reg.retryAfter) } },
+      );
+    }
+
     const body = await req.json().catch(() => null);
     const parsed = registerSchema.safeParse(body);
     if (!parsed.success) {

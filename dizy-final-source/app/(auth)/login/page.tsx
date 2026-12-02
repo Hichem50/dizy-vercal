@@ -16,6 +16,8 @@ function msgFor(lang: string, code: string | undefined, serverMsg: string | unde
     return ar
       ? "البريد غير مؤكَّد. أكّد الإيميل، أو عطّل «Confirm email» في Supabase للتجربة."
       : "E-mail non confirmé. Confirmez-le ou désactivez « Confirm email » dans Supabase.";
+  if (code === "TOO_MANY_ATTEMPTS")
+    return ar ? "محاولات كثيرة. حاول بعد بضع دقائق." : "Trop de tentatives. Réessayez dans quelques minutes.";
   if (code === "INVALID_CREDENTIALS") return fallback;
   if (code === "SERVER_ERROR")
     return (ar ? "خطأ في الخادم: " : "Erreur serveur : ") + (serverMsg ?? "");
@@ -28,10 +30,18 @@ export default function LoginPage() {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [show, setShow] = useState(false);
+  const [unconfirmed, setUnconfirmed] = useState("");  // e-mail non confirmé, pour proposer le renvoi
+  const [resent, setResent] = useState(false);
+
+  async function resend() {
+    if (!unconfirmed) return;
+    await fetch("/api/auth/resend", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: unconfirmed }) }).catch(() => {});
+    setResent(true);
+  }
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setErr("");
+    setErr(""); setUnconfirmed(""); setResent(false);
     setBusy(true);
     const f = new FormData(e.currentTarget);
     try {
@@ -45,6 +55,7 @@ export default function LoginPage() {
       setBusy(false);
       if (!res.ok) {
         setErr(msgFor(lang, d?.error, d?.message, t.loginFail));
+        if (d?.error === "EMAIL_NOT_CONFIRMED") setUnconfirmed(String(f.get("email") || ""));
         return;
       }
       router.push(routeForRole(d.role));
@@ -68,8 +79,14 @@ export default function LoginPage() {
           </span>
         </label>
         {err && <p className="err">{err}</p>}
+        {unconfirmed && (
+          <button type="button" className="btn o" onClick={resend} disabled={resent}>
+            {resent ? (lang === "ar" ? "أُعيد إرسال رابط التأكيد ✓" : "Lien de confirmation renvoyé ✓") : (lang === "ar" ? "إعادة إرسال رابط التأكيد" : "Renvoyer le lien de confirmation")}
+          </button>
+        )}
         <button className="btn" disabled={busy}>{busy ? "…" : t.loginTitle}</button>
         <p className="muted">{t.noAccount} <Link href="/register">{t.createLink}</Link></p>
+        <p className="muted"><Link href="/forgot">{lang === "ar" ? "نسيت كلمة السرّ؟" : "Mot de passe oublié ?"}</Link></p>
       </form>
     </>
   );

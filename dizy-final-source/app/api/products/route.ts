@@ -100,6 +100,23 @@ export async function POST(req: Request) {
       store = created;
     }
 
+    // Publier exige un abonnement vendeur ACTIF (l'admin en est dispensé).
+    // Sinon, l'espace vendeur (verrouillé côté interface) serait contournable via l'API directe.
+    if (user.role !== "ADMIN") {
+      const { data: sub } = await admin
+        .from("subscriptions")
+        .select("status,expires_at")
+        .eq("store_id", store.id)
+        .maybeSingle();
+      const active = sub?.status === "ACTIVE" && (!sub.expires_at || new Date(sub.expires_at).getTime() > Date.now());
+      if (!active) {
+        return NextResponse.json(
+          { error: "SUBSCRIPTION_REQUIRED", message: "Un abonnement vendeur actif est requis pour publier un produit." },
+          { status: 403 }
+        );
+      }
+    }
+
     let category_id: string | null = null;
     if (categoryKey) {
       const { data: cat } = await admin

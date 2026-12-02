@@ -14,6 +14,8 @@ function msgFor(lang: string, code: string | undefined, serverMsg: string | unde
       : "Serveur non configuré : variables Supabase manquantes sur Vercel.";
   if (code === "DB_WRITE_FAILED")
     return (ar ? "فشل الحفظ في قاعدة البيانات: " : "Échec d'écriture en base : ") + (serverMsg ?? "");
+  if (code === "TOO_MANY_ATTEMPTS")
+    return ar ? "محاولات تسجيل كثيرة من هذه الشبكة. حاول لاحقاً." : "Trop d'inscriptions depuis ce réseau. Réessayez plus tard.";
   if (code === "SIGNUP_FAILED")
     return (ar ? "تعذّر إنشاء الحساب: " : "Création impossible : ") + (serverMsg ?? fallback);
   if (code === "SERVER_ERROR")
@@ -27,6 +29,14 @@ export default function RegisterPage() {
   const [err, setErr] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  const [pendingEmail, setPendingEmail] = useState("");  // compte créé, en attente de confirmation
+  const [resent, setResent] = useState(false);
+
+  async function resend() {
+    if (!pendingEmail) return;
+    await fetch("/api/auth/resend", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: pendingEmail }) }).catch(() => {});
+    setResent(true);
+  }
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -51,7 +61,7 @@ export default function RegisterPage() {
         setErr(msgFor(lang, d?.error, d?.message, t.regFail));
         return;
       }
-      if (d.needsEmailConfirmation) { setMsg(t.needConfirm); return; }
+      if (d.needsEmailConfirmation) { setPendingEmail(String(f.get("email") || "")); return; }
       router.push(routeForRole(d.role));
       router.refresh();
     } catch {
@@ -59,6 +69,20 @@ export default function RegisterPage() {
       setErr(lang === "ar" ? "تعذّر الاتصال بالخادم. حاول مجدداً." : "Connexion au serveur impossible. Réessayez.");
     }
   }
+
+  if (pendingEmail)
+    return (
+      <>
+        <h1>{lang === "ar" ? "تحقّق من بريدك" : "Vérifiez votre e-mail"}</h1>
+        <p className="muted">{lang === "ar"
+          ? `أرسلنا رابط تأكيد إلى ${pendingEmail}. افتحه لتفعيل حسابك، ثم سجّل الدخول.`
+          : `Un lien de confirmation a été envoyé à ${pendingEmail}. Ouvrez-le pour activer votre compte, puis connectez-vous.`}</p>
+        <div className="col">
+          <button className="btn o" onClick={resend} disabled={resent}>{resent ? (lang === "ar" ? "أُعيد الإرسال ✓" : "Renvoyé ✓") : (lang === "ar" ? "إعادة إرسال الرابط" : "Renvoyer le lien")}</button>
+          <p className="muted"><Link href="/login">{lang === "ar" ? "الذهاب لتسجيل الدخول" : "Aller à la connexion"}</Link></p>
+        </div>
+      </>
+    );
 
   return (
     <>
