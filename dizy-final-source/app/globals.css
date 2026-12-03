@@ -194,3 +194,30 @@ form.dform .full{grid-column:1/-1}
   .sub-side,aside.sb .brand small{display:none}
   .dhead,.dmain{padding-inline:16px}.qa{grid-template-columns:1fr}form.dform{grid-template-columns:1fr}
 }
+
+/* ---- motion (css-animations) : entrées en fondu, réactivité au clic, respect de reduced-motion ---- */
+:root{--ease:cubic-bezier(.2,0,0,1);--dur:200ms}
+@keyframes rise{from{opacity:0;transform:translateY(12px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+@keyframes rise-in{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+/* réactivité tactile : léger scale au clic (transition = interruptible) */
+.btn{transition:background var(--dur) var(--ease),transform var(--dur) var(--ease),border-color var(--dur) var(--ease),scale var(--dur) var(--ease)}
+.btn:active{scale:.97}
+@media(prefers-reduced-motion:no-preference){
+  /* entrée de la hero : découpée et décalée (~100ms) */
+  .hero .txt>*{opacity:0;animation:rise 560ms var(--ease) both}
+  .hero .txt>h1{animation-delay:40ms}
+  .hero .txt>p{animation-delay:140ms}
+  .hero .txt>.hsearch{animation-delay:240ms}
+  .hero .txt>.htags{animation-delay:340ms}
+  .hero .txt>.trust{animation-delay:420ms}
+  .hero .hs{opacity:0;animation:rise 640ms var(--ease) 180ms both}
+}
+/* révélation au défilement (progressive : seulement là où c'est supporté ; sinon contenu visible normalement) */
+@supports(animation-timeline:view()){
+  @media(prefers-reduced-motion:no-preference){
+    .hero~section{opacity:0;animation:rise-in linear both;animation-timeline:view();animation-range:entry 0% cover 16%}
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .hero .txt>*,.hero .hs,.hero~section{animation:none!important;opacity:1!important;transform:none!important;filter:none!important}
+}
