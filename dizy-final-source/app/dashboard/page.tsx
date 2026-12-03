@@ -8,6 +8,7 @@ import { DASH } from "@/lib/i18n/dash";
 import { Logo } from "@/components/Logo";
 import { NotifBell } from "@/components/NotifBell";
 import { MarkdownField } from "@/components/MarkdownField";
+import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { IC } from "@/lib/icons";
 import { CATS } from "@/lib/data";
 
@@ -257,41 +258,60 @@ export default function Dashboard() {
 
   function VerifyCard() {
     const v = verif;
-    const label = v.verified ? (lang === "ar" ? "موثّق ✓" : "Vérifié ✓")
-      : v.status === "PENDING" ? (lang === "ar" ? "قيد المراجعة" : "En cours de vérification")
-      : v.status === "REJECTED" ? (lang === "ar" ? "مرفوض — أعد الإرسال" : "Refusé — renvoyez")
-      : (lang === "ar" ? "غير موثّق" : "Non vérifié");
-    const chip = v.verified ? "ok" : v.status === "PENDING" ? "wa" : v.status === "REJECTED" ? "er" : "mu";
-    return (
-      <div className="card">
-        <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
-          <h2 style={{ fontSize: 17, margin: 0 }}>{lang === "ar" ? "توثيق الهوية" : "Vérification d'identité"}</h2>
-          <span className={"chip " + chip}>{label}</span>
+    if (v.verified) {
+      return (
+        <div className="card" style={{ borderColor: "#1d9bf0", background: "color-mix(in srgb,#1d9bf0 7%,var(--card))" }}>
+          <div className="row" style={{ justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <h2 style={{ fontSize: 17, margin: 0 }}>{lang === "ar" ? "متجرك موثّق" : "Boutique vérifiée"}</h2>
+            <VerifiedBadge />
+          </div>
+          <p className="k" style={{ fontSize: 13, margin: "6px 0 0" }}>{lang === "ar" ? "تظهر شارة «بائع موثّق» وآراء العملاء على منتجاتك لكل المشترين والزوّار." : "Le badge « vendeur vérifié » et les avis clients sont affichés aux acheteurs."}</p>
         </div>
-        <p className="k" style={{ fontSize: 13 }}>{lang === "ar" ? "ارفع وثيقة هوية؛ بعد موافقة الإدارة تحصل على شارة «بائع موثّق» تظهر للمشترين وتزيد الثقة في متجرك." : "Téléversez une pièce d'identité ; après validation, votre boutique obtient le badge « vendeur vérifié » visible des acheteurs."}</p>
-        {!v.verified ? (
-          <form className="row" style={{ gap: 8 }} onSubmit={async (e) => {
-            e.preventDefault();
-            if (saving) return;
-            const el = (e.currentTarget.elements.namedItem("doc") as HTMLInputElement | null);
-            const file = el?.files?.[0];
-            if (!file) { flash(lang === "ar" ? "اختر ملف الوثيقة." : "Choisissez un fichier."); return; }
-            if (file.size > MAX_UPLOAD) { flash(lang === "ar" ? "الملف أكبر من 4.5م." : "Fichier > 4,5 Mo."); return; }
-            setSaving(true);
-            try {
-              const up = new FormData(); up.append("file", file); up.append("kind", "verification");
-              const ur = await fetch("/api/upload", { method: "POST", body: up });
-              const ud = await ur.json().catch(() => null);
-              if (!ur.ok || !ud?.path) { flash(ud?.message || "Erreur"); return; }
-              const res = await fetch("/api/seller/verification", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ docPath: ud.path }) });
-              if (res.ok) { setVerif({ verified: false, status: "PENDING" }); flash(lang === "ar" ? "أُرسلت الوثيقة للمراجعة." : "Document envoyé pour vérification."); }
-              else { flash("Erreur"); }
-            } finally { setSaving(false); }
-          }}>
-            <input name="doc" type="file" accept="image/*,application/pdf" />
-            <button className="btn s" type="submit" disabled={saving}>{lang === "ar" ? "إرسال" : "Envoyer"}</button>
-          </form>
-        ) : null}
+      );
+    }
+    const pending = v.status === "PENDING";
+    const rejected = v.status === "REJECTED";
+    const benefits = lang === "ar"
+      ? ["شارة «بائع موثّق» كبيرة أمام كل مشترٍ", "ظهور آراء العملاء على منتجاتك (تبقى مخفيّة قبل التوثيق)", "ثقة أكبر لدى المشترين ⇐ مبيعات أكثر"]
+      : ["Un badge « vendeur vérifié » bien visible", "Vos avis clients affichés (masqués tant que non vérifié)", "Plus de confiance ⇒ plus de ventes"];
+    return (
+      <div className="card" style={{ borderColor: "var(--pk)", borderWidth: 2, background: "var(--tint)" }}>
+        <div className="row" style={{ justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          <h2 style={{ fontSize: 18, margin: 0, display: "flex", alignItems: "center", gap: 8 }}>{I("shield")}{lang === "ar" ? "وثّق متجرك" : "Vérifiez votre boutique"}</h2>
+          <span className={"chip " + (pending ? "wa" : rejected ? "er" : "mu")}>{pending ? (lang === "ar" ? "قيد المراجعة" : "En cours") : rejected ? (lang === "ar" ? "مرفوض — أعد الإرسال" : "Refusé — renvoyez") : (lang === "ar" ? "غير موثّق" : "Non vérifié")}</span>
+        </div>
+        <p style={{ fontSize: 14, margin: "8px 0 4px", fontWeight: 700 }}>{lang === "ar" ? "لماذا التوثيق مهمّ؟" : "Pourquoi se vérifier ?"}</p>
+        <ul style={{ margin: 0, paddingInlineStart: 18, display: "grid", gap: 5 }}>
+          {benefits.map((b, i) => <li key={i} style={{ fontSize: 13.5 }}>{b}</li>)}
+        </ul>
+        {pending ? (
+          <p className="k" style={{ fontSize: 13, marginTop: 10 }}>{lang === "ar" ? "وثيقتك قيد المراجعة من الإدارة — ستصلك إشعار عند الموافقة." : "Votre document est en cours de vérification — vous serez notifié."}</p>
+        ) : (
+          <>
+            <p className="k" style={{ fontSize: 13, margin: "10px 0 6px" }}>{lang === "ar" ? "ارفع صورة واضحة من بطاقة هويتك لمراجعة الإدارة:" : "Téléversez une pièce d'identité claire pour validation :"}</p>
+            <form className="row" style={{ gap: 8, flexWrap: "wrap" }} onSubmit={async (e) => {
+              e.preventDefault();
+              if (saving) return;
+              const el = (e.currentTarget.elements.namedItem("doc") as HTMLInputElement | null);
+              const file = el?.files?.[0];
+              if (!file) { flash(lang === "ar" ? "اختر ملف الوثيقة." : "Choisissez un fichier."); return; }
+              if (file.size > MAX_UPLOAD) { flash(lang === "ar" ? "الملف أكبر من 4.5م." : "Fichier > 4,5 Mo."); return; }
+              setSaving(true);
+              try {
+                const up = new FormData(); up.append("file", file); up.append("kind", "verification");
+                const ur = await fetch("/api/upload", { method: "POST", body: up });
+                const ud = await ur.json().catch(() => null);
+                if (!ur.ok || !ud?.path) { flash(ud?.message || "Erreur"); return; }
+                const res = await fetch("/api/seller/verification", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ docPath: ud.path }) });
+                if (res.ok) { setVerif({ verified: false, status: "PENDING" }); flash(lang === "ar" ? "أُرسلت الوثيقة للمراجعة." : "Document envoyé pour vérification."); }
+                else { flash("Erreur"); }
+              } finally { setSaving(false); }
+            }}>
+              <input name="doc" type="file" accept="image/*,application/pdf" />
+              <button className="btn" type="submit" disabled={saving}>{lang === "ar" ? "إرسال للتوثيق" : "Envoyer pour vérification"}</button>
+            </form>
+          </>
+        )}
       </div>
     );
   }
@@ -335,6 +355,7 @@ export default function Dashboard() {
       case "overview":
         return (<>
           <Head title={t.hi + (me ? ", " + (me.fullName || me.email.split("@")[0]) : "")} sub={me?.email || t.hs} btn={live ? addBtn : undefined} />
+          {live && !verif.verified ? <VerifyCard /> : null}
           <section className="g4">
             <StatCard k={t.s1} v={String(ov?.revenue ?? 0)} u={cur} />
             <StatCard k={t.s2} v={String(ov?.sales ?? 0)} />

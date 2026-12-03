@@ -8,6 +8,7 @@ import { useCart } from "@/components/CartProvider";
 import { Cover } from "@/components/Cover";
 import { RichText } from "@/components/RichText";
 import { ProductCard, type CardProduct } from "@/components/ProductCard";
+import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { CATS, PRODUCTS } from "@/lib/data";
 import { IC } from "@/lib/icons";
 
@@ -16,7 +17,7 @@ function catIndexOf(key: string | null) {
   return i < 0 ? 0 : i;
 }
 
-type View = { id: string; name: string; catIndex: number; price: number; store: string; images: string[]; videoUrl: string | null; description: string | null; storeVerified: boolean };
+type View = { id: string; name: string; catIndex: number; price: number; store: string; storeSlug: string | null; images: string[]; videoUrl: string | null; description: string | null; storeVerified: boolean };
 
 export default function ProductPage() {
   const { id } = useParams<{ id: string }>();
@@ -29,7 +30,7 @@ export default function ProductPage() {
 
   const mock = PRODUCTS.find((x) => x.id === id);
   const [state, setState] = useState<"loading" | "notfound" | CardProduct | null>(mock ? null : "loading");
-  const [media, setMedia] = useState<{ images: string[]; videoUrl: string | null; description: string | null; storeVerified: boolean }>({ images: [], videoUrl: null, description: null, storeVerified: false });
+  const [media, setMedia] = useState<{ images: string[]; videoUrl: string | null; description: string | null; storeVerified: boolean; storeSlug: string | null }>({ images: [], videoUrl: null, description: null, storeVerified: false, storeSlug: null });
   const [shot, setShot] = useState(0); // image active dans la galerie
 
   type Review = { rating: number; comment: string | null; sellerReply: string | null; buyerName: string; createdAt: string };
@@ -60,7 +61,7 @@ export default function ProductPage() {
         if (d?.product) {
           const p = d.product;
           setState({ id: p.id, title: p.title, price: p.price, catIndex: catIndexOf(p.catKey), storeName: p.storeName });
-          setMedia({ images: Array.isArray(p.images) ? p.images : [], videoUrl: p.videoUrl ?? null, description: p.description ?? null, storeVerified: Boolean(p.storeVerified) });
+          setMedia({ images: Array.isArray(p.images) ? p.images : [], videoUrl: p.videoUrl ?? null, description: p.description ?? null, storeVerified: Boolean(p.storeVerified), storeSlug: p.storeSlug ?? null });
         } else {
           setState("notfound");
         }
@@ -79,6 +80,7 @@ export default function ProductPage() {
       catIndex: mock.cat,
       price: mock.price,
       store: lang === "ar" ? "متجر تجريبي" : "Boutique exemple",
+      storeSlug: null,
       images: [],
       videoUrl: null,
       description: null,
@@ -91,6 +93,7 @@ export default function ProductPage() {
       catIndex: state.catIndex,
       price: state.price,
       store: state.storeName ?? (lang === "ar" ? "متجر" : "Boutique"),
+      storeSlug: media.storeSlug,
       images: media.images,
       videoUrl: media.videoUrl,
       description: media.description,
@@ -143,7 +146,21 @@ export default function ProductPage() {
           )}
         </div>
         <div className="card">
-          <span className="chip">{view.store}{view.storeVerified ? <span title={lang === "ar" ? "بائع موثّق" : "Vendeur vérifié"} style={{ color: "#1d9bf0", marginInlineStart: 6 }}>✔</span> : null}</span>
+          {view.storeSlug ? (
+            <div className="row" style={{ justifyContent: "flex-start", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+              <Link className="chip" href={`/boutique/${view.storeSlug}`} style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <svg className="i" viewBox="0 0 24 24" style={{ width: 15, height: 15 }}><path d={IC.store} /></svg>
+                {view.store}
+              </Link>
+              {view.storeVerified ? <VerifiedBadge size="sm" /> : null}
+              <Link className="btn o s" href={`/boutique/${view.storeSlug}`}>{lang === "ar" ? "زيارة المتجر" : "Visiter la boutique"}</Link>
+            </div>
+          ) : (
+            <div className="row" style={{ justifyContent: "flex-start", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+              <span className="chip">{view.store}</span>
+              {view.storeVerified ? <VerifiedBadge size="sm" /> : null}
+            </div>
+          )}
           <h1>{view.name}</h1>
           <span className="v">{money(view.price)}</span>
           {view.description ? (

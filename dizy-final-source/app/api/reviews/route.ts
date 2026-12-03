@@ -49,6 +49,19 @@ export async function GET(req: Request) {
       if (own) mine = { rating: own.rating, comment: own.comment ?? null };
     }
 
+    // Les avis clients ne s'affichent au public que si la boutique du produit est vérifiée (KYC).
+    // Un vendeur payé mais non vérifié n'expose ni badge ni avis tant que l'admin ne l'a pas validé.
+    const { data: prodRow } = await admin.from("products").select("store_id").eq("id", productId).maybeSingle();
+    let storeVerified = false;
+    if (prodRow?.store_id) {
+      const { data: st } = await admin.from("stores").select("verified").eq("id", prodRow.store_id).maybeSingle();
+      storeVerified = Boolean(st?.verified);
+    }
+    if (!storeVerified) {
+      // On garde « mine » pour que l'acheteur puisse revoir/modifier son propre avis.
+      return NextResponse.json({ average: 0, count: 0, mine, reviews: [], hidden: true });
+    }
+
     return NextResponse.json({
       average, count, mine,
       reviews: list.map((r: any) => ({

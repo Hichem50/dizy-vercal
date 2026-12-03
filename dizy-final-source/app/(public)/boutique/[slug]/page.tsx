@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { useLang } from "@/components/LangProvider";
 import { Cover } from "@/components/Cover";
 import { ProductCard, type CardProduct } from "@/components/ProductCard";
+import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { CATS } from "@/lib/data";
 
 function catIndexOf(key: string | null) {
@@ -55,8 +56,9 @@ export default function BoutiquePage() {
             ? <img src={store.logoUrl} alt="" style={{ width: 64, height: 64, flex: "none", borderRadius: 14, objectFit: "cover", border: "1px solid var(--bd)", marginTop: -44, background: "#fff" }} />
             : null}
           <div style={{ minWidth: 0 }}>
-            <h1 style={{ margin: 0 }}>{store.name}{store.verified ? <span title={lang === "ar" ? "بائع موثّق" : "Vendeur vérifié"} style={{ color: "#1d9bf0", marginInlineStart: 8, fontSize: 18 }}>✔</span> : null}</h1>
-            <span className="k" dir="ltr">dizy.store/boutique/{store.slug}</span>
+            <h1 style={{ margin: 0 }}>{store.name}</h1>
+            {store.verified ? <div style={{ marginTop: 6 }}><VerifiedBadge /></div> : null}
+            <span className="k" dir="ltr" style={{ display: "block", marginTop: 6 }}>dizy.store/boutique/{store.slug}</span>
             {store.description ? <p className="note" style={{ marginTop: 8 }}>{store.description}</p> : null}
           </div>
         </div>
