@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { useLang } from "@/components/LangProvider";
 import { useCart } from "@/components/CartProvider";
 import { Cover } from "@/components/Cover";
+import { RichText } from "@/components/RichText";
 import { ProductCard, type CardProduct } from "@/components/ProductCard";
 import { CATS, PRODUCTS } from "@/lib/data";
 import { IC } from "@/lib/icons";
@@ -15,7 +16,7 @@ function catIndexOf(key: string | null) {
   return i < 0 ? 0 : i;
 }
 
-type View = { id: string; name: string; catIndex: number; price: number; store: string; images: string[]; videoUrl: string | null };
+type View = { id: string; name: string; catIndex: number; price: number; store: string; images: string[]; videoUrl: string | null; description: string | null; storeVerified: boolean };
 
 export default function ProductPage() {
   const { id } = useParams<{ id: string }>();
@@ -28,7 +29,7 @@ export default function ProductPage() {
 
   const mock = PRODUCTS.find((x) => x.id === id);
   const [state, setState] = useState<"loading" | "notfound" | CardProduct | null>(mock ? null : "loading");
-  const [media, setMedia] = useState<{ images: string[]; videoUrl: string | null }>({ images: [], videoUrl: null });
+  const [media, setMedia] = useState<{ images: string[]; videoUrl: string | null; description: string | null; storeVerified: boolean }>({ images: [], videoUrl: null, description: null, storeVerified: false });
   const [shot, setShot] = useState(0); // image active dans la galerie
 
   type Review = { rating: number; comment: string | null; sellerReply: string | null; buyerName: string; createdAt: string };
@@ -59,7 +60,7 @@ export default function ProductPage() {
         if (d?.product) {
           const p = d.product;
           setState({ id: p.id, title: p.title, price: p.price, catIndex: catIndexOf(p.catKey), storeName: p.storeName });
-          setMedia({ images: Array.isArray(p.images) ? p.images : [], videoUrl: p.videoUrl ?? null });
+          setMedia({ images: Array.isArray(p.images) ? p.images : [], videoUrl: p.videoUrl ?? null, description: p.description ?? null, storeVerified: Boolean(p.storeVerified) });
         } else {
           setState("notfound");
         }
@@ -80,6 +81,8 @@ export default function ProductPage() {
       store: lang === "ar" ? "متجر تجريبي" : "Boutique exemple",
       images: [],
       videoUrl: null,
+      description: null,
+      storeVerified: false,
     };
   } else if (state && state !== "loading" && state !== "notfound") {
     view = {
@@ -90,6 +93,8 @@ export default function ProductPage() {
       store: state.storeName ?? (lang === "ar" ? "متجر" : "Boutique"),
       images: media.images,
       videoUrl: media.videoUrl,
+      description: media.description,
+      storeVerified: media.storeVerified,
     };
   }
 
@@ -138,9 +143,15 @@ export default function ProductPage() {
           )}
         </div>
         <div className="card">
-          <span className="chip">{view.store}</span>
+          <span className="chip">{view.store}{view.storeVerified ? <span title={lang === "ar" ? "بائع موثّق" : "Vendeur vérifié"} style={{ color: "#1d9bf0", marginInlineStart: 6 }}>✔</span> : null}</span>
           <h1>{view.name}</h1>
           <span className="v">{money(view.price)}</span>
+          {view.description ? (
+            <div style={{ margin: "4px 0 8px" }}>
+              <span className="k" style={{ fontSize: 13, display: "block", marginBottom: 4 }}>{lang === "ar" ? "الوصف" : "Description"}</span>
+              <RichText text={view.description} />
+            </div>
+          ) : null}
           {inCart ? (
             <Link className="btn d" href="/checkout">{t.cart} →</Link>
           ) : (

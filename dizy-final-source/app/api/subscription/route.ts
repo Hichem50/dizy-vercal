@@ -27,8 +27,9 @@ export async function GET() {
       .select("status,amount,expires_at")
       .eq("store_id", store.id)
       .maybeSingle();
-    if (!sub) return NextResponse.json({ status: "NONE", amount: 4000, expiresAt: null });
-    return NextResponse.json({ status: sub.status, amount: sub.amount, expiresAt: sub.expires_at });
+    if (!sub) return NextResponse.json({ status: "NONE", amount: 4000, expiresAt: null, expired: false });
+    const expired = sub.status === "ACTIVE" && !!sub.expires_at && new Date(sub.expires_at).getTime() < Date.now();
+    return NextResponse.json({ status: sub.status, amount: sub.amount, expiresAt: sub.expires_at, expired });
   } catch (err) {
     return serverError(err);
   }

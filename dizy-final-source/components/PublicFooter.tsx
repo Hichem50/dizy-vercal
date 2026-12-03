@@ -5,7 +5,7 @@ import { useLang } from "@/components/LangProvider";
 import { Logo } from "@/components/Logo";
 
 export function PublicFooter() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   return (
     <footer className="pf">
       <div className="wrap">
@@ -29,6 +29,10 @@ export function PublicFooter() {
             <h3>Dizy</h3>
             <Link href="/about">{t.nav[4]}</Link>
             <Link href="/contact">{t.nav[3]}</Link>
+            <Link href="/support">{lang === "ar" ? "الدعم" : "Support"}</Link>
+            <Link href="/terms">{lang === "ar" ? "الشروط" : "Conditions"}</Link>
+            <Link href="/privacy">{lang === "ar" ? "الخصوصية" : "Confidentialité"}</Link>
+            <Link href="/refund">{lang === "ar" ? "الاسترجاع" : "Remboursement"}</Link>
           </div>
         </div>
         <div className="cp">{t.copy}</div>

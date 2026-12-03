@@ -13,10 +13,10 @@ export async function GET(_req: Request, { params }: { params: { slug: string } 
     const admin = createAdminClient();
     const { data: store } = await admin
       .from("stores")
-      .select("id,name,slug,description,logo_url,banner_url")
+      .select("id,name,slug,description,logo_url,banner_url,status,verified")
       .eq("slug", params.slug)
       .maybeSingle();
-    if (!store) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
+    if (!store || store.status === "SUSPENDED") return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
 
     const { data: products } = await admin
       .from("products")
@@ -33,6 +33,7 @@ export async function GET(_req: Request, { params }: { params: { slug: string } 
         description: store.description ?? null,
         logoUrl: store.logo_url ?? null,
         bannerUrl: store.banner_url ?? null,
+        verified: Boolean(store.verified),
       },
       products: (products ?? []).map(toApiProduct),
     });

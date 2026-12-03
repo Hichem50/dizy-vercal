@@ -13,7 +13,7 @@ function catIndexOf(key: string | null) {
   return i < 0 ? 0 : i;
 }
 
-type Store = { name: string; slug: string; description: string | null; logoUrl: string | null; bannerUrl: string | null };
+type Store = { name: string; slug: string; description: string | null; logoUrl: string | null; bannerUrl: string | null; verified?: boolean };
 
 export default function BoutiquePage() {
   const { slug } = useParams<{ slug: string }>();
@@ -55,7 +55,7 @@ export default function BoutiquePage() {
             ? <img src={store.logoUrl} alt="" style={{ width: 64, height: 64, flex: "none", borderRadius: 14, objectFit: "cover", border: "1px solid var(--bd)", marginTop: -44, background: "#fff" }} />
             : null}
           <div style={{ minWidth: 0 }}>
-            <h1 style={{ margin: 0 }}>{store.name}</h1>
+            <h1 style={{ margin: 0 }}>{store.name}{store.verified ? <span title={lang === "ar" ? "بائع موثّق" : "Vendeur vérifié"} style={{ color: "#1d9bf0", marginInlineStart: 8, fontSize: 18 }}>✔</span> : null}</h1>
             <span className="k" dir="ltr">dizy.store/boutique/{store.slug}</span>
             {store.description ? <p className="note" style={{ marginTop: 8 }}>{store.description}</p> : null}
           </div>

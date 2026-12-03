@@ -53,9 +53,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, path, url: pub.publicUrl });
     }
 
-    // kind=product | receipt → bucket PRIVÉ (jamais d'URL publique).
+    // kind=product | receipt | verification → bucket PRIVÉ (jamais d'URL publique).
     await admin.storage.createBucket(BUCKET, { public: false });
-    const prefix = kind === "receipt" ? "receipts" : "products";
+    const prefix = kind === "receipt" ? "receipts" : kind === "verification" ? "verifications" : "products";
     const path = `${prefix}/${user.id}/${Date.now()}-${safe}`;
     const { error } = await admin.storage
       .from(BUCKET)

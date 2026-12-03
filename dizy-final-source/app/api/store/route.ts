@@ -25,10 +25,10 @@ export async function GET() {
     const admin = createAdminClient();
     const { data: store } = await admin
       .from("stores")
-      .select("name,slug,description,status,logo_url,banner_url")
+      .select("name,slug,description,status,logo_url,banner_url,verified,verification_status")
       .eq("owner_id", user.id)
       .maybeSingle();
-    if (!store) return NextResponse.json({ store: { name: "", slug: "", description: "", status: null, logo_url: null, banner_url: null } });
+    if (!store) return NextResponse.json({ store: { name: "", slug: "", description: "", status: null, logo_url: null, banner_url: null, verified: false, verification_status: "NONE" } });
     return NextResponse.json({ store });
   } catch (err) {
     return serverError(err);

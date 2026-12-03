@@ -44,7 +44,27 @@ export async function GET() {
       }
       out.push({ id: o.id, title, buyerEmail: buyer?.email ?? null, method: o.payment_method, reference: o.reference, amount: o.total, receiptUrl });
     }
-    return NextResponse.json({ orders: out });
+
+    // Commandes PAYÉES récentes (pour un éventuel remboursement).
+    const { data: paidOrders } = await db
+      .from("orders")
+      .select("id,buyer_id,payment_method,reference,total,created_at")
+      .eq("status", "PAID")
+      .order("created_at", { ascending: false })
+      .limit(40);
+    const paid: any[] = [];
+    for (const o of paidOrders ?? []) {
+      const { data: item } = await db.from("order_items").select("product_id").eq("order_id", o.id).maybeSingle();
+      let title: string | null = null;
+      if (item) {
+        const { data: prod } = await db.from("products").select("title").eq("id", item.product_id).maybeSingle();
+        title = prod?.title ?? null;
+      }
+      const { data: buyer } = await db.from("users").select("email").eq("id", o.buyer_id).maybeSingle();
+      paid.push({ id: o.id, title, buyerEmail: buyer?.email ?? null, method: o.payment_method, reference: o.reference, amount: o.total });
+    }
+
+    return NextResponse.json({ orders: out, paid });
   } catch (err) {
     return serverError(err);
   }
@@ -60,15 +80,19 @@ export async function POST(req: Request) {
     const body = await req.json().catch(() => null);
     const id = String(body?.id ?? "");
     const action = String(body?.action ?? "");
-    if (!id || (action !== "confirm" && action !== "reject")) {
+    if (!id || (action !== "confirm" && action !== "reject" && action !== "refund")) {
       return NextResponse.json({ error: "INVALID_INPUT" }, { status: 400 });
     }
     const db = createAdminClient();
     const { data: order } = await db.from("orders").select("id,buyer_id").eq("id", id).maybeSingle();
     if (!order) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
 
-    if (action === "reject") {
+    if (action === "reject" || action === "refund") {
       await db.from("orders").update({ status: "REFUNDED", updated_at: new Date().toISOString() }).eq("id", id);
+      // Révoque les jetons de téléchargement de cette commande.
+      const { data: its } = await db.from("order_items").select("id").eq("order_id", id);
+      for (const it of its ?? []) await db.from("download_tokens").delete().eq("order_item_id", it.id);
+      if (action === "refund") await notify(db, order.buyer_id, "ORDER_REFUNDED", "");
       return NextResponse.json({ ok: true, status: "REFUNDED" });
     }
 

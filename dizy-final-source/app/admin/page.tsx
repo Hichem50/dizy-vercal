@@ -9,11 +9,19 @@ import { IC } from "@/lib/icons";
 const A = {
   fr: {
     title: "Administration", sub: "Validation des boutiques, produits et paiements.",
-    tabs: ["Boutiques", "Produits", "Paiements", "Retraits", "Commandes", "Utilisateurs", "Réglages"],
+    tabs: ["Boutiques", "Produits", "Paiements", "Retraits", "Commandes", "Utilisateurs", "Réglages", "Support"],
     pendingPayouts: "Demandes de retrait", cAccount: "Compte", payNow: "Marquer payé", refPrompt: "Référence du virement (facultatif) :",
     pouDone: "Retrait marqué comme payé.", pouPaid: "Payé", pouReq: "En attente", noPayouts: "Aucune demande de retrait.",
     cOwner: "Propriétaire", cStatus: "Statut", approveStore: "Approuver", suspendStore: "Suspendre", noStores: "Aucune boutique.",
     storeApproved: "Boutique approuvée.", storeSuspended: "Boutique suspendue.",
+    kyc: "Identité", verifyBtn: "Vérifier", rejectVerif: "Refuser", viewDoc: "Voir pièce", msgOwner: "Message",
+    storeVerified: "Boutique vérifiée.", storeVerifRejected: "Vérification refusée.",
+    msgPrompt: "Message à envoyer au vendeur :", msgSent: "Message envoyé.",
+    banBtn: "Bannir", unbanBtn: "Réactiver", toSeller: "→ Vendeur", toBuyer: "→ Acheteur", banned: "Banni",
+    refundBtn: "Rembourser", refundConfirm: "Rembourser cette commande ? Le téléchargement sera révoqué.", refundDone: "Commande remboursée.",
+    paidOrders: "Commandes payées (remboursement possible)",
+    supportTitle: "Support", supportEmpty: "Aucun message.", reply: "Répondre", replyPrompt: "Votre réponse :",
+    statRevenue: "Revenu plateforme", statUsers: "Utilisateurs", statSellers: "Vendeurs", statOrders: "Ventes", statProducts: "Produits publiés", statCommission: "Commission",
     pendingStores: "Boutiques en attente", pendingProducts: "Produits en attente", pendingPay: "Paiements à confirmer",
     none: "Rien en attente pour le moment.", settings: "Comptes de réception et prix",
     priceLbl: "Prix de l'abonnement annuel (DZD)", save: "Enregistrer", saved: "Réglages enregistrés.",
@@ -35,11 +43,19 @@ const A = {
   },
   ar: {
     title: "لوحة الإدارة", sub: "مراجعة المتاجر والمنتجات والمدفوعات.",
-    tabs: ["المتاجر", "المنتجات", "المدفوعات", "السحوبات", "الطلبات", "المستخدمون", "الإعدادات"],
+    tabs: ["المتاجر", "المنتجات", "المدفوعات", "السحوبات", "الطلبات", "المستخدمون", "الإعدادات", "الدعم"],
     pendingPayouts: "طلبات السحب", cAccount: "الحساب", payNow: "تحديد كمدفوع", refPrompt: "مرجع التحويل (اختياري):",
     pouDone: "تم تحديد السحب كمدفوع.", pouPaid: "مدفوع", pouReq: "قيد الانتظار", noPayouts: "لا توجد طلبات سحب.",
     cOwner: "المالك", cStatus: "الحالة", approveStore: "موافقة", suspendStore: "تعليق", noStores: "لا توجد متاجر.",
     storeApproved: "تمت الموافقة على المتجر.", storeSuspended: "تم تعليق المتجر.",
+    kyc: "الهوية", verifyBtn: "توثيق", rejectVerif: "رفض", viewDoc: "عرض الوثيقة", msgOwner: "رسالة",
+    storeVerified: "تم توثيق المتجر.", storeVerifRejected: "رُفض التوثيق.",
+    msgPrompt: "الرسالة التي تُرسَل للبائع:", msgSent: "أُرسلت الرسالة.",
+    banBtn: "حظر", unbanBtn: "إلغاء الحظر", toSeller: "← بائع", toBuyer: "← مشترٍ", banned: "محظور",
+    refundBtn: "استرجاع", refundConfirm: "استرجاع هذه الطلبية؟ سيُلغى التحميل.", refundDone: "تم استرجاع الطلبية.",
+    paidOrders: "طلبات مدفوعة (يمكن استرجاعها)",
+    supportTitle: "الدعم", supportEmpty: "لا رسائل.", reply: "ردّ", replyPrompt: "ردّك:",
+    statRevenue: "إيراد المنصّة", statUsers: "المستخدمون", statSellers: "البائعون", statOrders: "المبيعات", statProducts: "منتجات منشورة", statCommission: "العمولة",
     pendingStores: "متاجر قيد المراجعة", pendingProducts: "منتجات قيد المراجعة", pendingPay: "مدفوعات للتأكيد",
     none: "لا شيء قيد الانتظار حاليًا.", settings: "حسابات الاستلام والسعر",
     priceLbl: "سعر الاشتراك السنوي (د.ج)", save: "حفظ", saved: "تم حفظ الإعدادات.",
@@ -64,9 +80,12 @@ const A = {
 type P = { id: string; title: string; price: number; storeName: string | null };
 type Pay = { id: string; method: string; reference: string; amount: number; storeName: string | null };
 type Ord = { id: string; title: string | null; buyerEmail: string | null; method: string; reference: string; amount: number; receiptUrl: string | null };
-type Usr = { id: string; email: string; fullName: string | null; role: string; createdAt: string };
+type Usr = { id: string; email: string; fullName: string | null; role: string; status: string; createdAt: string };
 type Pou = { id: string; amount: number; method: string; accountInfo: string; status: string; reference: string | null; storeName: string | null };
-type Str = { id: string; name: string; slug: string; status: string; ownerEmail: string };
+type Str = { id: string; name: string; slug: string; status: string; ownerEmail: string; verified: boolean; verificationStatus: string; docUrl: string | null };
+type PaidOrd = { id: string; title: string | null; buyerEmail: string | null; method: string; reference: string; amount: number };
+type SupportThread = { userId: string; email: string; messages: { body: string; fromAdmin: boolean; createdAt: string }[] };
+type Stats = Record<string, number>;
 
 export default function Admin() {
   const { lang, setLang, money } = useLang();
@@ -83,6 +102,10 @@ export default function Admin() {
   const [pays, setPays] = useState<Pay[]>([]);
   const [payStatus, setPayStatus] = useState<"idle" | "loading" | "ok">("idle");
   const [ords, setOrds] = useState<Ord[]>([]);
+  const [paidOrds, setPaidOrds] = useState<PaidOrd[]>([]);
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [threads, setThreads] = useState<SupportThread[]>([]);
+  const [supStatus, setSupStatus] = useState<"idle" | "loading" | "ok">("idle");
   const [ordStatus, setOrdStatus] = useState<"idle" | "loading" | "ok">("idle");
   const [usrs, setUsrs] = useState<Usr[]>([]);
   const [usrStatus, setUsrStatus] = useState<"idle" | "loading" | "ok">("idle");
@@ -128,6 +151,7 @@ export default function Admin() {
       .then((r) => (r.ok ? r.json() : { orders: [] }))
       .then((d) => {
         setOrds((d.orders ?? []).map((o: any) => ({ id: o.id, title: o.title, buyerEmail: o.buyerEmail, method: o.method, reference: o.reference, amount: o.amount, receiptUrl: o.receiptUrl ?? null })));
+        setPaidOrds((d.paid ?? []).map((o: any) => ({ id: o.id, title: o.title, buyerEmail: o.buyerEmail, method: o.method, reference: o.reference, amount: o.amount })));
         setOrdStatus("ok");
       })
       .catch(() => setOrdStatus("ok"));
@@ -163,6 +187,16 @@ export default function Admin() {
       .catch(() => setStrStatus("ok"));
   }, []);
 
+  const loadStats = useCallback(() => {
+    fetch("/api/admin/stats").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && typeof d.users === "number") setStats(d); }).catch(() => {});
+  }, []);
+  const loadSupport = useCallback(() => {
+    setSupStatus("loading");
+    fetch("/api/admin/support").then((r) => (r.ok ? r.json() : { threads: [] })).then((d) => { setThreads(d.threads ?? []); setSupStatus("ok"); }).catch(() => setSupStatus("ok"));
+  }, []);
+
+  useEffect(() => { if (authed) loadStats(); }, [authed, tab, loadStats]);
+  useEffect(() => { if (authed && tab === 7) loadSupport(); }, [authed, tab, loadSupport]);
   useEffect(() => { if (authed && tab === 0) loadStores(); }, [authed, tab, loadStores]);
   useEffect(() => { if (authed && tab === 1) load(); }, [authed, tab, load]);
   useEffect(() => { if (authed && tab === 2) loadPayments(); }, [authed, tab, loadPayments]);
@@ -219,9 +253,49 @@ export default function Admin() {
     else { flash("Erreur"); }
   }
 
-  async function markStore(id: string, action: "approve" | "suspend") {
+  async function markStore(id: string, action: "approve" | "suspend" | "verify" | "reject-verification") {
     const res = await fetch("/api/admin/stores", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, action }) });
-    if (res.ok) { setStrs((x) => x.map((s) => (s.id === id ? { ...s, status: action === "approve" ? "ACTIVE" : "SUSPENDED" } : s))); flash(action === "approve" ? t.storeApproved : t.storeSuspended); }
+    if (!res.ok) { flash("Erreur"); return; }
+    setStrs((x) => x.map((s) => {
+      if (s.id !== id) return s;
+      if (action === "approve") return { ...s, status: "ACTIVE" };
+      if (action === "suspend") return { ...s, status: "SUSPENDED" };
+      if (action === "verify") return { ...s, verified: true, verificationStatus: "VERIFIED" };
+      return { ...s, verified: false, verificationStatus: "REJECTED" };
+    }));
+    flash(action === "approve" ? t.storeApproved : action === "suspend" ? t.storeSuspended : action === "verify" ? t.storeVerified : t.storeVerifRejected);
+  }
+
+  async function msgStore(storeId: string) {
+    const message = typeof window !== "undefined" ? window.prompt(t.msgPrompt) : "";
+    if (!message) return;
+    const res = await fetch("/api/admin/notify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ storeId, message }) });
+    flash(res.ok ? t.msgSent : "Erreur");
+  }
+
+  async function markUser(id: string, action: "ban" | "unban" | "makeSeller" | "makeBuyer") {
+    const res = await fetch("/api/admin/users", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, action }) });
+    if (!res.ok) { flash("Erreur"); return; }
+    setUsrs((x) => x.map((u) => {
+      if (u.id !== id) return u;
+      if (action === "ban") return { ...u, status: "banned" };
+      if (action === "unban") return { ...u, status: "active" };
+      if (action === "makeSeller") return { ...u, role: "SELLER" };
+      return { ...u, role: "BUYER" };
+    }));
+    flash(t.saved);
+  }
+
+  async function refundOrder(id: string) {
+    if (typeof window !== "undefined" && !window.confirm(t.refundConfirm)) return;
+    const res = await fetch("/api/admin/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, action: "refund" }) });
+    if (res.ok) { setPaidOrds((x) => x.filter((o) => o.id !== id)); flash(t.refundDone); }
+    else { flash("Erreur"); }
+  }
+
+  async function replySupport(userId: string, body: string) {
+    const res = await fetch("/api/admin/support", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId, body }) });
+    if (res.ok) { loadSupport(); flash(t.msgSent); }
     else { flash("Erreur"); }
   }
 
@@ -324,8 +398,27 @@ export default function Admin() {
 
   function OrdersTab() {
     if (ordStatus === "loading") return <div className="card"><div className="empty">{I("clock")}<b>{t.loading}</b></div></div>;
-    if (ords.length === 0) return empty(t.pendingOrders);
+    const paidBlock = paidOrds.length > 0 ? (
+      <div className="card">
+        <h2 style={{ fontSize: 16 }}>{t.paidOrders}</h2>
+        <div className="tw"><table>
+          <thead><tr><th>{t.cProd}</th><th>{t.cBuyer}</th><th>{t.cAmount}</th><th></th></tr></thead>
+          <tbody>
+            {paidOrds.map((o) => (
+              <tr key={o.id}>
+                <td>{o.title ?? "—"}</td>
+                <td dir="ltr">{o.buyerEmail ?? "—"}</td>
+                <td className="n">{money(o.amount)}</td>
+                <td className="n"><button className="btn o s" onClick={() => refundOrder(o.id)}>{t.refundBtn}</button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table></div>
+      </div>
+    ) : null;
+    if (ords.length === 0) return <>{empty(t.pendingOrders)}{paidBlock}</>;
     return (
+      <>
       <div className="card">
         <div className="tw"><table>
           <thead><tr><th>{t.cProd}</th><th>{t.cBuyer}</th><th>{t.cMethod}</th><th>{t.cRef}</th><th>{t.cReceipt}</th><th>{t.cAmount}</th><th></th></tr></thead>
@@ -349,6 +442,8 @@ export default function Admin() {
           </tbody>
         </table></div>
       </div>
+      {paidBlock}
+      </>
     );
   }
 
@@ -360,14 +455,26 @@ export default function Admin() {
     return (
       <div className="card">
         <div className="tw"><table>
-          <thead><tr><th>{t.cName}</th><th>{t.cEmail}</th><th>{t.cRole}</th><th>{t.cJoined}</th></tr></thead>
+          <thead><tr><th>{t.cName}</th><th>{t.cEmail}</th><th>{t.cRole}</th><th>{t.cStatus}</th><th></th></tr></thead>
           <tbody>
             {usrs.map((u) => (
               <tr key={u.id}>
-                <td>{u.fullName || "—"}</td>
+                <td>{u.fullName || "—"}<br /><span className="k" style={{ fontSize: 12 }}>{fmt(u.createdAt)}</span></td>
                 <td dir="ltr">{u.email}</td>
                 <td><span className={"chip " + (u.role === "ADMIN" ? "er" : u.role === "SELLER" ? "ok" : "mu")}>{roleLabel(u.role)}</span></td>
-                <td className="k">{fmt(u.createdAt)}</td>
+                <td>{u.status === "banned" ? <span className="chip er">{t.banned}</span> : <span className="chip ok">OK</span>}</td>
+                <td className="n" style={{ whiteSpace: "nowrap" }}>
+                  {u.role !== "ADMIN" ? (
+                    <div style={{ display: "flex", gap: 6, justifyContent: "flex-end", flexWrap: "wrap" }}>
+                      {u.status === "banned"
+                        ? <button className="btn s" onClick={() => markUser(u.id, "unban")}>{t.unbanBtn}</button>
+                        : <button className="btn o s" onClick={() => markUser(u.id, "ban")}>{t.banBtn}</button>}
+                      {u.role === "BUYER"
+                        ? <button className="btn o s" onClick={() => markUser(u.id, "makeSeller")}>{t.toSeller}</button>
+                        : <button className="btn o s" onClick={() => markUser(u.id, "makeBuyer")}>{t.toBuyer}</button>}
+                    </div>
+                  ) : null}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -411,22 +518,72 @@ export default function Admin() {
     return (
       <div className="card">
         <div className="tw"><table>
-          <thead><tr><th>{t.cStore}</th><th>{t.cOwner}</th><th>{t.cStatus}</th><th></th></tr></thead>
+          <thead><tr><th>{t.cStore}</th><th>{t.cOwner}</th><th>{t.cStatus}</th><th>{t.kyc}</th><th></th></tr></thead>
           <tbody>
             {strs.map((s) => (
               <tr key={s.id}>
-                <td>{s.name}<br /><span className="k" dir="ltr" style={{ fontSize: 12 }}>/boutique/{s.slug}</span></td>
+                <td>{s.name}{s.verified ? <span style={{ color: "#1d9bf0", marginInlineStart: 6 }}>✔</span> : null}<br /><span className="k" dir="ltr" style={{ fontSize: 12 }}>/boutique/{s.slug}</span></td>
                 <td dir="ltr">{s.ownerEmail}</td>
                 <td><span className={"chip " + badge(s.status)}>{s.status}</span></td>
+                <td>
+                  <span className={"chip " + (s.verified ? "ok" : s.verificationStatus === "PENDING" ? "wa" : s.verificationStatus === "REJECTED" ? "er" : "mu")}>{s.verificationStatus}</span>
+                  {s.docUrl ? <><br /><a className="k" href={s.docUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12 }}>{t.viewDoc}</a></> : null}
+                </td>
                 <td className="n" style={{ whiteSpace: "nowrap" }}>
-                  {s.status !== "ACTIVE" ? <button className="btn s" onClick={() => markStore(s.id, "approve")}>{t.approveStore}</button> : null}{" "}
-                  {s.status !== "SUSPENDED" ? <button className="btn o s" onClick={() => markStore(s.id, "suspend")}>{t.suspendStore}</button> : null}
+                  <div style={{ display: "flex", gap: 6, justifyContent: "flex-end", flexWrap: "wrap" }}>
+                    {s.status !== "ACTIVE" ? <button className="btn s" onClick={() => markStore(s.id, "approve")}>{t.approveStore}</button> : null}
+                    {s.status !== "SUSPENDED" ? <button className="btn o s" onClick={() => markStore(s.id, "suspend")}>{t.suspendStore}</button> : null}
+                    {!s.verified ? <button className="btn s" onClick={() => markStore(s.id, "verify")}>{t.verifyBtn}</button> : null}
+                    {s.verificationStatus === "PENDING" ? <button className="btn o s" onClick={() => markStore(s.id, "reject-verification")}>{t.rejectVerif}</button> : null}
+                    <button className="btn o s" onClick={() => msgStore(s.id)}>{t.msgOwner}</button>
+                  </div>
                 </td>
               </tr>
             ))}
           </tbody>
         </table></div>
       </div>
+    );
+  }
+
+  function SupportTab() {
+    if (supStatus === "loading") return <div className="card"><div className="empty">{I("clock")}<b>{t.loading}</b></div></div>;
+    if (threads.length === 0) return <div className="card"><div className="empty">{I("chat")}<b>{t.supportTitle}</b><span>{t.supportEmpty}</span></div></div>;
+    return (
+      <div className="col" style={{ gap: 12 }}>
+        {threads.map((th) => (
+          <div key={th.userId} className="card">
+            <b dir="ltr" style={{ fontSize: 14 }}>{th.email}</b>
+            <div className="col" style={{ gap: 6, margin: "8px 0" }}>
+              {th.messages.map((m, i) => (
+                <div key={i} style={{ alignSelf: m.fromAdmin ? "flex-end" : "flex-start", maxWidth: "80%", background: m.fromAdmin ? "var(--pk,#fb5e12)" : "var(--bg2,#f0f0f0)", color: m.fromAdmin ? "#fff" : "inherit", padding: "6px 12px", borderRadius: 12, fontSize: 14 }}>{m.body}</div>
+              ))}
+            </div>
+            <form className="row" style={{ gap: 8 }} onSubmit={(e) => { e.preventDefault(); const el = e.currentTarget.elements.namedItem("r") as HTMLInputElement; const v = el.value.trim(); if (v) { replySupport(th.userId, v); el.value = ""; } }}>
+              <input name="r" placeholder={t.replyPrompt} style={{ flex: 1 }} />
+              <button className="btn s" type="submit">{t.reply}</button>
+            </form>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  function StatsStrip() {
+    if (!stats) return null;
+    const cell = (k: string, v: string) => (
+      <div className="card" style={{ padding: "12px 14px", minWidth: 0 }}>
+        <span className="k" style={{ fontSize: 12, display: "block" }}>{k}</span>
+        <b style={{ fontSize: 18 }}>{v}</b>
+      </div>
+    );
+    return (
+      <section className="g4" style={{ marginBottom: 16 }}>
+        {cell(t.statRevenue, money(stats.revenue))}
+        {cell(t.statCommission, money(stats.commission))}
+        {cell(t.statSellers, String(stats.sellers))}
+        {cell(t.statOrders, String(stats.paidOrders))}
+      </section>
     );
   }
 
@@ -443,6 +600,7 @@ export default function Admin() {
       </div>
       <h1 style={{ fontSize: 24 }}>{t.title}</h1>
       <p className="k" style={{ marginTop: 4 }}>{t.sub}</p>
+      <StatsStrip />
       <div className="pills" style={{ margin: "16px 0" }}>
         {t.tabs.map((x, i) => <button key={i} aria-pressed={tab === i} onClick={() => setTab(i)}>{x}</button>)}
       </div>
@@ -460,6 +618,7 @@ export default function Admin() {
           <button className="btn" type="submit" style={{ justifySelf: "start" }}>{t.save}</button>
         </form>
       )}
+      {tab === 7 && <SupportTab />}
       {toast ? <div id="toast" className="on">{toast}</div> : null}
     </div>
   );

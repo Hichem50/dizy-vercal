@@ -7,10 +7,14 @@ import { useLang } from "@/components/LangProvider";
 import { DASH } from "@/lib/i18n/dash";
 import { Logo } from "@/components/Logo";
 import { NotifBell } from "@/components/NotifBell";
+import { MarkdownField } from "@/components/MarkdownField";
 import { IC } from "@/lib/icons";
 import { CATS } from "@/lib/data";
 
-type DProd = { id: string; title: string; catIndex: number; price: number; status: string };
+type DProd = { id: string; title: string; catIndex: number; price: number; status: string; description: string | null };
+
+// Vercel limite le corps d'une requête à ~4,5 Mo : on refuse plus gros côté client avec un message utile.
+const MAX_UPLOAD = 4.5 * 1024 * 1024;
 const catIndexOf = (key: string | null) => {
   const i = CATS.findIndex((c) => c.key === key);
   return i < 0 ? 0 : i;
@@ -41,6 +45,7 @@ export default function Dashboard() {
   const [adding, setAdding] = useState(false);
   const [saving, setSaving] = useState(false);
   const [fileMode, setFileMode] = useState<"file" | "link">("file");
+  const [editFileMode, setEditFileMode] = useState<"keep" | "file" | "link">("keep");
   const [prods, setProds] = useState<DProd[]>([]);
   const [editProd, setEditProd] = useState<DProd | null>(null);
 
@@ -68,6 +73,7 @@ export default function Dashboard() {
           catIndex: catIndexOf(p.catKey),
           price: p.price,
           status: p.status,
+          description: p.description ?? null,
         }));
         setProds(list);
       })
@@ -82,6 +88,9 @@ export default function Dashboard() {
   const [rnp, setRnp] = useState(false);
   const [store, setStore] = useState({ name: "", user: "", desc: "", m: 0, acct: "", logo: "", banner: "" });
   const [copied, setCopied] = useState(false);
+  const [verif, setVerif] = useState<{ verified: boolean; status: string }>({ verified: false, status: "NONE" });
+  const loadVerif = () => fetch("/api/seller/verification").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setVerif({ verified: d.verified, status: d.status }); }).catch(() => {});
+  useEffect(() => { loadVerif(); }, []);
 
   type Payout = { id: string; amount: number; method: string; accountInfo: string; status: string; reference: string | null; createdAt: string; processedAt: string | null };
   type Wallet = { gross: number; commission: number; net: number; withdrawn: number; pending: number; available: number; rate: number; min: number; payouts: Payout[] };
@@ -97,6 +106,7 @@ export default function Dashboard() {
   useEffect(() => {
     if (page === "orders" || page === "customers" || page === "overview") loadSellerOrders();
     if (page === "reviews") loadSellerReviews();
+    if (page === "analytics") loadAnalytics();
     if (page === "overview") loadOverview();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page]);
@@ -110,6 +120,10 @@ export default function Dashboard() {
   type SReview = { id: string; productTitle: string; rating: number; comment: string | null; sellerReply: string | null; buyerName: string; createdAt: string };
   const [sreviews, setSreviews] = useState<{ reviews: SReview[]; average: number; count: number }>({ reviews: [], average: 0, count: 0 });
   const loadSellerReviews = () => fetch("/api/seller/reviews").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setSreviews(d); }).catch(() => {});
+
+  type Analytics = { series: { date: string; revenue: number; sales: number }[]; revenue30: number; sales30: number };
+  const [analytics, setAnalytics] = useState<Analytics | null>(null);
+  const loadAnalytics = () => fetch("/api/seller/analytics").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d?.series) setAnalytics(d); }).catch(() => {});
   const [toast, setToast] = useState("");
   const [me, setMe] = useState<{ fullName: string | null; email: string } | null>(null);
 
@@ -136,7 +150,7 @@ export default function Dashboard() {
       .then((r) => r.json())
       .then((d) => {
         if (!on) return;
-        if (d?.status) setSub(mapSubStatus(d.status));
+        if (d?.status) setSub(d.expired ? "expiring" : mapSubStatus(d.status));
         if (d?.expiresAt) setExp(new Date(d.expiresAt).getTime());
       })
       .catch(() => {})
@@ -241,6 +255,47 @@ export default function Dashboard() {
     );
   }
 
+  function VerifyCard() {
+    const v = verif;
+    const label = v.verified ? (lang === "ar" ? "موثّق ✓" : "Vérifié ✓")
+      : v.status === "PENDING" ? (lang === "ar" ? "قيد المراجعة" : "En cours de vérification")
+      : v.status === "REJECTED" ? (lang === "ar" ? "مرفوض — أعد الإرسال" : "Refusé — renvoyez")
+      : (lang === "ar" ? "غير موثّق" : "Non vérifié");
+    const chip = v.verified ? "ok" : v.status === "PENDING" ? "wa" : v.status === "REJECTED" ? "er" : "mu";
+    return (
+      <div className="card">
+        <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
+          <h2 style={{ fontSize: 17, margin: 0 }}>{lang === "ar" ? "توثيق الهوية" : "Vérification d'identité"}</h2>
+          <span className={"chip " + chip}>{label}</span>
+        </div>
+        <p className="k" style={{ fontSize: 13 }}>{lang === "ar" ? "ارفع وثيقة هوية؛ بعد موافقة الإدارة تحصل على شارة «بائع موثّق» تظهر للمشترين وتزيد الثقة في متجرك." : "Téléversez une pièce d'identité ; après validation, votre boutique obtient le badge « vendeur vérifié » visible des acheteurs."}</p>
+        {!v.verified ? (
+          <form className="row" style={{ gap: 8 }} onSubmit={async (e) => {
+            e.preventDefault();
+            if (saving) return;
+            const el = (e.currentTarget.elements.namedItem("doc") as HTMLInputElement | null);
+            const file = el?.files?.[0];
+            if (!file) { flash(lang === "ar" ? "اختر ملف الوثيقة." : "Choisissez un fichier."); return; }
+            if (file.size > MAX_UPLOAD) { flash(lang === "ar" ? "الملف أكبر من 4.5م." : "Fichier > 4,5 Mo."); return; }
+            setSaving(true);
+            try {
+              const up = new FormData(); up.append("file", file); up.append("kind", "verification");
+              const ur = await fetch("/api/upload", { method: "POST", body: up });
+              const ud = await ur.json().catch(() => null);
+              if (!ur.ok || !ud?.path) { flash(ud?.message || "Erreur"); return; }
+              const res = await fetch("/api/seller/verification", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ docPath: ud.path }) });
+              if (res.ok) { setVerif({ verified: false, status: "PENDING" }); flash(lang === "ar" ? "أُرسلت الوثيقة للمراجعة." : "Document envoyé pour vérification."); }
+              else { flash("Erreur"); }
+            } finally { setSaving(false); }
+          }}>
+            <input name="doc" type="file" accept="image/*,application/pdf" />
+            <button className="btn s" type="submit" disabled={saving}>{lang === "ar" ? "إرسال" : "Envoyer"}</button>
+          </form>
+        ) : null}
+      </div>
+    );
+  }
+
   const payoutStatusLabel = (s: string) =>
     s === "PAID" ? (lang === "ar" ? "مدفوع" : "Payé") : (lang === "ar" ? "قيد الانتظار" : "En attente");
 
@@ -319,6 +374,7 @@ export default function Dashboard() {
               const imgEl = formEl.elements.namedItem("images") as HTMLInputElement | null;
               const imgFiles = imgEl?.files ? Array.from(imgEl.files).slice(0, 8) : [];
               if (imgFiles.length === 0) { flash(lang === "ar" ? "أضف صورة واحدة على الأقل للمنتج." : "Ajoutez au moins une image du produit."); return; }
+              if (imgFiles.some((f) => f.size > MAX_UPLOAD)) { flash(lang === "ar" ? "كل صورة يجب أن تكون أقل من 4.5 ميغابايت." : "Chaque image doit faire moins de 4,5 Mo."); return; }
 
               setSaving(true);
               try {
@@ -338,6 +394,7 @@ export default function Dashboard() {
                 const vidEl = formEl.elements.namedItem("video") as HTMLInputElement | null;
                 const vid = vidEl?.files?.[0];
                 if (vid) {
+                  if (vid.size > MAX_UPLOAD) { flash(lang === "ar" ? "الفيديو كبير جداً (أقل من 4.5م) — أو ضع رابطاً خارجياً." : "Vidéo trop lourde (< 4,5 Mo) — ou utilisez un lien externe."); return; }
                   const up = new FormData();
                   up.append("file", vid);
                   up.append("kind", "media");
@@ -355,6 +412,7 @@ export default function Dashboard() {
                   const fileEl = formEl.elements.namedItem("file") as HTMLInputElement | null;
                   const file = fileEl?.files?.[0];
                   if (file) {
+                    if (file.size > MAX_UPLOAD) { flash(lang === "ar" ? "الملف أكبر من 4.5م. للملفات الكبيرة (دورات…) استخدم «رابط خارجي»." : "Fichier > 4,5 Mo. Pour les gros produits (cours…), utilisez « Lien externe »."); return; }
                     const up = new FormData();
                     up.append("file", file);
                     const ures = await fetch("/api/upload", { method: "POST", body: up });
@@ -372,7 +430,7 @@ export default function Dashboard() {
                 const d = await res.json().catch(() => null);
                 if (res.ok && d?.product) {
                   const p = d.product;
-                  setProds((x) => [{ id: p.id, title: p.title, catIndex: catIndexOf(p.catKey), price: p.price, status: p.status }, ...x]);
+                  setProds((x) => [{ id: p.id, title: p.title, catIndex: catIndexOf(p.catKey), price: p.price, status: p.status, description: p.description ?? null }, ...x]);
                   setAdding(false);
                   flash(t.pOk);
                 } else {
@@ -385,7 +443,7 @@ export default function Dashboard() {
               <label className="full">{t.pName}<input name="n" required maxLength={120} /></label>
               <label>{t.pCat}<select name="c">{CATS.map((c) => <option key={c.key} value={c.key}>{lang === "ar" ? c.ar : c.fr}</option>)}</select></label>
               <label>{t.pPrice}<input name="p" type="number" min="0" required inputMode="numeric" /></label>
-              <label className="full">{t.pDesc}<textarea name="d" style={{ minHeight: 100 }} /></label>
+              <div className="full"><label style={{ marginBottom: 6 }}>{t.pDesc}</label><MarkdownField name="d" lang={lang === "ar" ? "ar" : "fr"} placeholder={lang === "ar" ? "اشرح منتجك… استعمل أزرار التنسيق للعناوين والقوائم." : "Décrivez votre produit… utilisez la barre d'outils pour mettre en forme."} /></div>
               <div className="full">
                 <label style={{ marginBottom: 8 }}>{lang === "ar" ? "صور المنتج (يُنصح بـ 5 صور، حتى 8)" : "Images du produit (5 recommandées, jusqu'à 8)"}</label>
                 <input name="images" type="file" accept="image/*" multiple required />
@@ -405,7 +463,11 @@ export default function Dashboard() {
                 {fileMode === "file"
                   ? <input name="file" type="file" />
                   : <input name="link" type="url" placeholder={lang === "ar" ? "https://drive.google.com/…" : "https://drive.google.com/…"} dir="ltr" />}
-                <small style={{ color: "var(--mut)", display: "block", marginTop: 6 }}>{lang === "ar" ? "الملف يُخزَّن بأمان؛ الرابط يُسلَّم للمشتري فقط بعد تأكيد الدفع." : "Le fichier est stocké en privé ; le lien n'est remis à l'acheteur qu'après confirmation du paiement."}</small>
+                <small style={{ color: "var(--mut)", display: "block", marginTop: 6 }}>
+                  {fileMode === "file"
+                    ? (lang === "ar" ? "الملف (حتى 4.5 ميغابايت) يُخزَّن بأمان ويُسلَّم بعد تأكيد الدفع. للمنتجات الكبيرة (دورات، فيديوهات، حزم ضخمة) اختر «رابط خارجي» (Google Drive، موقعك…)." : "Fichier (jusqu'à 4,5 Mo) stocké en privé, remis après paiement. Pour les gros produits (cours, vidéos, archives), choisissez « Lien externe » (Google Drive, votre site…).")
+                    : (lang === "ar" ? "ضع رابط التحميل (Google Drive/موقعك). يُسلَّم للمشتري فقط بعد تأكيد الدفع. مناسب للملفات الكبيرة والدورات." : "Mettez le lien de téléchargement (Google Drive/votre site). Remis à l'acheteur après paiement. Idéal pour les gros fichiers et les cours.")}
+                </small>
               </div>
               <div className="full row" style={{ justifyContent: "flex-start" }}><button className="btn" type="submit" disabled={saving}>{saving ? (lang === "ar" ? "جارٍ الرفع…" : "Téléversement…") : t.submit}</button><button className="btn o" type="button" onClick={() => setAdding(false)} disabled={saving}>{t.cancel}</button></div>
             </form>
@@ -413,24 +475,77 @@ export default function Dashboard() {
         return (<>
           <Head title={t.nav[1]} btn={addBtn} />
           {editProd ? (
-            <form className="card dform" onSubmit={async (e) => {
+            <form className="card dform" key={editProd.id} onSubmit={async (e) => {
               e.preventDefault();
-              const f = new FormData(e.currentTarget);
+              if (saving) return;
+              const formEl = e.currentTarget;
+              const f = new FormData(formEl);
               const title = String(f.get("n") || "").trim();
               const categoryKey = String(f.get("c") || "");
               const price = Number(f.get("p"));
-              const res = await fetch(`/api/products/${editProd!.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, categoryKey, price }) });
-              if (res.ok) {
-                setProds((x) => x.map((q) => (q.id === editProd!.id ? { ...q, title, price, catIndex: catIndexOf(categoryKey) } : q)));
-                setEditProd(null); flash(t.saved); loadOverview();
-              } else { flash("Erreur"); }
+              const description = String(f.get("d") || "");
+              const patch: Record<string, any> = { title, categoryKey, price, description };
+              setSaving(true);
+              try {
+                // Nouvelles images (optionnel) → remplacent les anciennes.
+                const imgEl = formEl.elements.namedItem("images") as HTMLInputElement | null;
+                const imgFiles = imgEl?.files ? Array.from(imgEl.files).slice(0, 8) : [];
+                if (imgFiles.length) {
+                  if (imgFiles.some((x) => x.size > MAX_UPLOAD)) { flash(lang === "ar" ? "كل صورة أقل من 4.5م." : "Chaque image < 4,5 Mo."); return; }
+                  const images: string[] = [];
+                  for (const img of imgFiles) {
+                    const up = new FormData(); up.append("file", img); up.append("kind", "media");
+                    const ur = await fetch("/api/upload", { method: "POST", body: up });
+                    const ud = await ur.json().catch(() => null);
+                    if (ur.ok && ud?.url) images.push(ud.url);
+                    else { flash(ud?.message || (lang === "ar" ? "فشل رفع صورة" : "Échec image")); return; }
+                  }
+                  patch.images = images;
+                }
+                // Livraison (optionnel) : remplacer par fichier ou lien.
+                if (editFileMode === "link") {
+                  const link = String(f.get("link") || "").trim();
+                  if (link) patch.fileUrl = link;
+                } else if (editFileMode === "file") {
+                  const fileEl = formEl.elements.namedItem("file") as HTMLInputElement | null;
+                  const file = fileEl?.files?.[0];
+                  if (file) {
+                    if (file.size > MAX_UPLOAD) { flash(lang === "ar" ? "الملف أكبر من 4.5م — استخدم رابطاً." : "Fichier > 4,5 Mo — utilisez un lien."); return; }
+                    const up = new FormData(); up.append("file", file);
+                    const ur = await fetch("/api/upload", { method: "POST", body: up });
+                    const ud = await ur.json().catch(() => null);
+                    if (ur.ok && ud?.path) patch.fileUrl = ud.path;
+                    else { flash(ud?.message || (lang === "ar" ? "فشل رفع الملف" : "Échec fichier")); return; }
+                  }
+                }
+                const res = await fetch(`/api/products/${editProd!.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
+                if (res.ok) {
+                  setProds((x) => x.map((q) => (q.id === editProd!.id ? { ...q, title, price, catIndex: catIndexOf(categoryKey), description } : q)));
+                  setEditProd(null); setEditFileMode("keep"); flash(t.saved); loadOverview();
+                } else { const d = await res.json().catch(() => null); flash(d?.message || "Erreur"); }
+              } finally { setSaving(false); }
             }}>
               <h2 className="full" style={{ fontSize: 17, margin: 0 }}>{lang === "ar" ? "تعديل المنتج" : "Modifier le produit"}</h2>
               <label className="full">{t.pName}<input name="n" required maxLength={120} defaultValue={editProd.title} /></label>
               <label>{t.pCat}<select name="c" defaultValue={CATS[editProd.catIndex]?.key}>{CATS.map((c) => <option key={c.key} value={c.key}>{lang === "ar" ? c.ar : c.fr}</option>)}</select></label>
               <label>{t.pPrice}<input name="p" type="number" min="0" required inputMode="numeric" defaultValue={editProd.price} /></label>
-              <span className="full k" style={{ fontSize: 13 }}>{lang === "ar" ? "لتغيير الصور أو الملف، احذف المنتج وأعد إضافته." : "Pour changer les images ou le fichier, supprimez puis recréez le produit."}</span>
-              <div className="full row" style={{ justifyContent: "flex-start" }}><button className="btn" type="submit">{t.save}</button><button className="btn o" type="button" onClick={() => setEditProd(null)}>{t.cancel}</button></div>
+              <div className="full"><label style={{ marginBottom: 6 }}>{t.pDesc}</label><MarkdownField name="d" lang={lang === "ar" ? "ar" : "fr"} defaultValue={editProd.description ?? ""} /></div>
+              <div className="full">
+                <label style={{ marginBottom: 8 }}>{lang === "ar" ? "استبدال الصور (اختياري)" : "Remplacer les images (optionnel)"}</label>
+                <input name="images" type="file" accept="image/*" multiple />
+                <small style={{ color: "var(--mut)", display: "block", marginTop: 6 }}>{lang === "ar" ? "اتركه فارغاً للإبقاء على الصور الحالية." : "Laissez vide pour garder les images actuelles."}</small>
+              </div>
+              <div className="full">
+                <label style={{ marginBottom: 8 }}>{lang === "ar" ? "تغيير التسليم (اختياري)" : "Changer la livraison (optionnel)"}</label>
+                <div className="pills" style={{ marginBottom: 10 }}>
+                  <button type="button" aria-pressed={editFileMode === "keep"} onClick={() => setEditFileMode("keep")}>{lang === "ar" ? "إبقاء الحالي" : "Garder l'actuel"}</button>
+                  <button type="button" aria-pressed={editFileMode === "file"} onClick={() => setEditFileMode("file")}>{lang === "ar" ? "رفع ملف" : "Fichier"}</button>
+                  <button type="button" aria-pressed={editFileMode === "link"} onClick={() => setEditFileMode("link")}>{lang === "ar" ? "رابط خارجي" : "Lien externe"}</button>
+                </div>
+                {editFileMode === "file" ? <input name="file" type="file" /> : null}
+                {editFileMode === "link" ? <input name="link" type="url" dir="ltr" placeholder="https://drive.google.com/…" /> : null}
+              </div>
+              <div className="full row" style={{ justifyContent: "flex-start" }}><button className="btn" type="submit" disabled={saving}>{saving ? (lang === "ar" ? "جارٍ الحفظ…" : "…") : t.save}</button><button className="btn o" type="button" onClick={() => { setEditProd(null); setEditFileMode("keep"); }} disabled={saving}>{t.cancel}</button></div>
             </form>
           ) : null}
           <div className="card">
@@ -467,7 +582,27 @@ export default function Dashboard() {
       </div></>;
       case "earnings":
         return <><Head title={t.nav[4]} /><section className="g4"><StatCard k={t.e1} v={String(wallet?.available ?? 0)} u={cur} /><StatCard k={t.e2} v={String(wallet?.pending ?? 0)} u={cur} /><StatCard k={t.e3} v={String(wallet?.withdrawn ?? 0)} u={cur} /></section><section className="two"><div className="card"><h2 style={{ fontSize: 17 }}>{t.wHist}</h2>{wallet && wallet.payouts.length > 0 ? (<table className="tbl"><thead><tr><th>{lang === "ar" ? "المبلغ" : "Montant"}</th><th>{lang === "ar" ? "الطريقة" : "Moyen"}</th><th>{lang === "ar" ? "الحالة" : "Statut"}</th><th>{lang === "ar" ? "المرجع" : "Référence"}</th></tr></thead><tbody>{wallet.payouts.map((p) => (<tr key={p.id}><td className="n">{p.amount} {cur}</td><td>{p.method}</td><td><span className={"chip" + (p.status === "PAID" ? " ok" : " wa")}>{payoutStatusLabel(p.status)}</span></td><td dir="ltr">{p.reference || "—"}</td></tr>))}</tbody></table>) : <Empty h={t.noWithdraw} p={t.eMin} />}</div><PayCard /></section></>;
-      case "analytics": return <><Head title={t.nav[5]} /><section className="g4"><StatCard k={t.aViews} v="0" /><StatCard k={t.aConv} v="0 %" /></section><div className="card"><h2 style={{ fontSize: 17 }}>{t.aTop}</h2><Empty h={t.aTop} p={t.aNone} /></div></>;
+      case "analytics": {
+        const s = analytics?.series ?? [];
+        const maxR = Math.max(1, ...s.map((d) => d.revenue));
+        return <><Head title={t.nav[5]} />
+          <section className="g4">
+            <StatCard k={lang === "ar" ? "إيراد 30 يوماً" : "Revenu 30 j"} v={String(analytics?.revenue30 ?? 0)} u={cur} />
+            <StatCard k={lang === "ar" ? "مبيعات 30 يوماً" : "Ventes 30 j"} v={String(analytics?.sales30 ?? 0)} />
+          </section>
+          <div className="card">
+            <h2 style={{ fontSize: 17 }}>{lang === "ar" ? "الإيراد اليومي (آخر 30 يوماً)" : "Revenu quotidien (30 derniers jours)"}</h2>
+            {analytics && analytics.revenue30 > 0 ? (
+              <div style={{ display: "flex", alignItems: "flex-end", gap: 2, height: 160, marginTop: 12 }}>
+                {s.map((d) => (
+                  <div key={d.date} title={`${d.date} · ${d.revenue} ${cur}`}
+                    style={{ flex: 1, background: d.revenue ? "var(--pk,#fb5e12)" : "var(--bd)", height: `${Math.max(2, (d.revenue / maxR) * 100)}%`, borderRadius: "3px 3px 0 0", minWidth: 4 }} />
+                ))}
+              </div>
+            ) : <Empty h={lang === "ar" ? "لا مبيعات بعد في آخر 30 يوماً" : "Aucune vente sur les 30 derniers jours"} p={t.aNone} />}
+          </div>
+        </>;
+      }
       case "reviews": return <><Head title={t.nav[6]} />
         <section className="g4"><StatCard k={t.rAvg} v={sreviews.count ? String(sreviews.average) : "—"} /><StatCard k={lang === "ar" ? "عدد التقييمات" : "Nombre d'avis"} v={String(sreviews.count)} /></section>
         <div className="card">
@@ -562,7 +697,10 @@ export default function Dashboard() {
               <label>{t.sAcct}<input name="acct" inputMode="numeric" dir="ltr" defaultValue={store.acct} /><small>{t.sAcctH}</small></label>
               <div className="full"><button className="btn" type="submit" disabled={saving}>{saving ? (lang === "ar" ? "جارٍ الحفظ…" : "Enregistrement…") : t.save}</button></div>
             </form>
-            <SubCard />
+            <div className="col" style={{ gap: 16 }}>
+              <SubCard />
+              <VerifyCard />
+            </div>
           </div>
         </>);
       default: return null;

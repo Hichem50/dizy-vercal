@@ -10,6 +10,10 @@ const LABELS: Record<string, L> = {
   PAYOUT_PAID: { fr: "Votre retrait a été payé", ar: "تم دفع سحبك" },
   STORE_APPROVED: { fr: "Votre boutique a été approuvée", ar: "تمت الموافقة على متجرك" },
   STORE_SUSPENDED: { fr: "Votre boutique a été suspendue", ar: "تم تعليق متجرك" },
+  STORE_VERIFIED: { fr: "Votre boutique est vérifiée ✓", ar: "تم توثيق متجرك ✓" },
+  STORE_VERIFICATION_REJECTED: { fr: "Vérification d'identité refusée", ar: "رُفض توثيق الهوية" },
+  ADMIN_MESSAGE: { fr: "Message de l'administration", ar: "رسالة من الإدارة" },
+  ORDER_REFUNDED: { fr: "Votre commande a été remboursée", ar: "تم استرجاع مبلغ طلبك" },
 };
 
 export function notifLabel(type: string, lang: "fr" | "ar"): string {

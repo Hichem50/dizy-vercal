@@ -46,7 +46,13 @@ export async function POST(req: Request) {
     resetLimit(key); // connexion réussie → on efface le compteur d'échecs
 
     const admin = createAdminClient();
-    const { data: prof } = await admin.from("users").select("role").eq("id", data.user.id).maybeSingle();
+    const { data: prof } = await admin.from("users").select("role,status").eq("id", data.user.id).maybeSingle();
+
+    // Compte banni par l'administration → accès refusé.
+    if (prof?.status === "banned") {
+      await supabase.auth.signOut().catch(() => {});
+      return NextResponse.json({ error: "ACCOUNT_BANNED", message: "Ce compte a été suspendu." }, { status: 403 });
+    }
 
     return NextResponse.json({ ok: true, role: prof?.role ?? "BUYER" });
   } catch (e) {

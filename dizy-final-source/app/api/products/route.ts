@@ -39,9 +39,11 @@ export async function GET(req: Request) {
       .select(PRODUCT_SELECT)
       .eq("status", "APPROVED")
       .order("created_at", { ascending: false })
-      .limit(60);
+      .limit(120);
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-    return NextResponse.json({ products: (data ?? []).map(toApiProduct) });
+    // Masquer les produits des boutiques suspendues.
+    const list = (data ?? []).map(toApiProduct).filter((p) => p.storeStatus !== "SUSPENDED").slice(0, 60);
+    return NextResponse.json({ products: list });
   } catch (e) {
     return serverError(e);
   }

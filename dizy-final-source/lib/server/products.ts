@@ -3,7 +3,7 @@ import { CATS } from "@/lib/data";
 
 // Champs renvoyés par l'API produit (avec boutique + catégorie).
 export const PRODUCT_SELECT =
-  "id,title,price,description,status,preview_urls,video_url,created_at,stores(name,slug),categories(slug)";
+  "id,title,price,description,status,preview_urls,video_url,created_at,stores(name,slug,status,verified),categories(slug)";
 
 export type ApiProduct = {
   id: string;
@@ -14,6 +14,8 @@ export type ApiProduct = {
   catKey: string | null;
   storeName: string | null;
   storeSlug: string | null;
+  storeStatus: string | null;
+  storeVerified: boolean;
   images: string[];
   videoUrl: string | null;
 };
@@ -30,6 +32,8 @@ export function toApiProduct(row: any): ApiProduct {
     catKey: cat?.slug ?? null,
     storeName: store?.name ?? null,
     storeSlug: store?.slug ?? null,
+    storeStatus: store?.status ?? null,
+    storeVerified: Boolean(store?.verified),
     images: Array.isArray(row.preview_urls) ? row.preview_urls : [],
     videoUrl: row.video_url ?? null,
   };

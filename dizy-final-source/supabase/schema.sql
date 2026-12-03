@@ -31,6 +31,9 @@ create table if not exists public.stores (
   logo_url text,
   banner_url text,
   status text not null default 'PENDING' check (status in ('PENDING','ACTIVE','SUSPENDED')),
+  verified boolean not null default false,
+  verification_status text not null default 'NONE' check (verification_status in ('NONE','PENDING','VERIFIED','REJECTED')),
+  verification_doc text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );

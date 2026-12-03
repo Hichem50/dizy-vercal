@@ -29,7 +29,10 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       .maybeSingle();
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     if (!data) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
-    return NextResponse.json({ product: toApiProduct(data) });
+    const p = toApiProduct(data);
+    // Produit d'une boutique suspendue → masqué du public.
+    if (p.storeStatus === "SUSPENDED") return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
+    return NextResponse.json({ product: p });
   } catch (e) {
     return serverError(e);
   }
@@ -63,6 +66,12 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       const { data: cat } = await admin.from("categories").select("id").eq("slug", String(body.categoryKey)).maybeSingle();
       if (cat) patch.category_id = cat.id;
     }
+    // Remplacement des médias / du livrable (optionnel : seulement si fournis).
+    if (Array.isArray(body?.images) && body.images.length) {
+      patch.preview_urls = body.images.map((x: any) => String(x)).filter(Boolean).slice(0, 8);
+    }
+    if (body?.videoUrl !== undefined) patch.video_url = body.videoUrl ? String(body.videoUrl).trim() : null;
+    if (body?.fileUrl !== undefined && String(body.fileUrl).trim()) patch.file_path = String(body.fileUrl).trim();
 
     const { error } = await admin.from("products").update(patch).eq("id", params.id);
     if (error) return NextResponse.json({ error: "UPDATE_FAILED", message: error.message }, { status: 500 });
