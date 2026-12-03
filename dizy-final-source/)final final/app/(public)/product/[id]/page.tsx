@@ -1,0 +1,285 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useLang } from "@/components/LangProvider";
+import { useCart } from "@/components/CartProvider";
+import { Cover } from "@/components/Cover";
+import { RichText } from "@/components/RichText";
+import { ProductCard, type CardProduct } from "@/components/ProductCard";
+import { CATS, PRODUCTS } from "@/lib/data";
+import { IC } from "@/lib/icons";
+
+function catIndexOf(key: string | null) {
+  const i = CATS.findIndex((c) => c.key === key);
+  return i < 0 ? 0 : i;
+}
+
+type View = { id: string; name: string; catIndex: number; price: number; store: string; images: string[]; videoUrl: string | null; description: string | null; storeVerified: boolean };
+
+export default function ProductPage() {
+  const { id } = useParams<{ id: string }>();
+  const { lang, t, money } = useLang();
+  const { items, add } = useCart();
+  const [buying, setBuying] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [omsg, setOmsg] = useState("");
+  const [oerr, setOerr] = useState("");
+
+  const mock = PRODUCTS.find((x) => x.id === id);
+  const [state, setState] = useState<"loading" | "notfound" | CardProduct | null>(mock ? null : "loading");
+  const [media, setMedia] = useState<{ images: string[]; videoUrl: string | null; description: string | null; storeVerified: boolean }>({ images: [], videoUrl: null, description: null, storeVerified: false });
+  const [shot, setShot] = useState(0); // image active dans la galerie
+
+  type Review = { rating: number; comment: string | null; sellerReply: string | null; buyerName: string; createdAt: string };
+  const [revs, setRevs] = useState<{ average: number; count: number; mine: { rating: number; comment: string | null } | null; reviews: Review[] }>({ average: 0, count: 0, mine: null, reviews: [] });
+  const [canReview, setCanReview] = useState(false);
+  const [revBusy, setRevBusy] = useState(false);
+  const [revMsg, setRevMsg] = useState("");
+
+  const loadReviews = () => fetch(`/api/reviews?productId=${id}`).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setRevs(d); }).catch(() => {});
+  useEffect(() => {
+    if (mock) return;
+    loadReviews();
+    // Peut-il évaluer ? (a acheté ce produit)
+    fetch("/api/orders?mine=1").then((r) => (r.ok ? r.json() : null)).then((d) => {
+      const bought = (d?.orders ?? []).some((o: any) => o.productId === id && o.status === "PAID");
+      setCanReview(bought);
+    }).catch(() => {});
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, mock]);
+
+  useEffect(() => {
+    if (mock) return;
+    let on = true;
+    fetch(`/api/products/${id}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!on) return;
+        if (d?.product) {
+          const p = d.product;
+          setState({ id: p.id, title: p.title, price: p.price, catIndex: catIndexOf(p.catKey), storeName: p.storeName });
+          setMedia({ images: Array.isArray(p.images) ? p.images : [], videoUrl: p.videoUrl ?? null, description: p.description ?? null, storeVerified: Boolean(p.storeVerified) });
+        } else {
+          setState("notfound");
+        }
+      })
+      .catch(() => setState("notfound"));
+    return () => {
+      on = false;
+    };
+  }, [id, mock]);
+
+  let view: View | null = null;
+  if (mock) {
+    view = {
+      id: mock.id,
+      name: lang === "ar" ? mock.ar : mock.fr,
+      catIndex: mock.cat,
+      price: mock.price,
+      store: lang === "ar" ? "متجر تجريبي" : "Boutique exemple",
+      images: [],
+      videoUrl: null,
+      description: null,
+      storeVerified: false,
+    };
+  } else if (state && state !== "loading" && state !== "notfound") {
+    view = {
+      id: state.id,
+      name: state.title,
+      catIndex: state.catIndex,
+      price: state.price,
+      store: state.storeName ?? (lang === "ar" ? "متجر" : "Boutique"),
+      images: media.images,
+      videoUrl: media.videoUrl,
+      description: media.description,
+      storeVerified: media.storeVerified,
+    };
+  }
+
+  if (!mock && state === "loading") return <p className="note">…</p>;
+  if (!view) return <div className="empty"><b>404</b><Link className="btn" href="/catalogue">{t.nav[1]}</Link></div>;
+
+  const inCart = items.includes(view.id);
+  const related = PRODUCTS.filter((x) => x.id !== view!.id).slice(0, 4);
+
+  const Stars = ({ n, size = 16 }: { n: number; size?: number }) => (
+    <span aria-label={`${n}/5`} style={{ color: "#f5a623", fontSize: size, letterSpacing: 1 }}>
+      {"★★★★★".slice(0, Math.round(n))}<span style={{ color: "var(--bd)" }}>{"★★★★★".slice(Math.round(n))}</span>
+    </span>
+  );
+
+  return (
+    <>
+      <nav className="crumb" aria-label="breadcrumb">
+        <Link href="/">{t.home}</Link><span>/</span>
+        <Link href="/catalogue">{t.nav[1]}</Link><span>/</span>
+        <span>{CATS[view.catIndex] ? (lang === "ar" ? CATS[view.catIndex].ar : CATS[view.catIndex].fr) : ""}</span>
+      </nav>
+      <div className="two">
+        <div className="card" style={{ padding: 12, gap: 10 }}>
+          {view.images.length > 0 ? (
+            <>
+              <div className="cover" style={{ height: 340 }}>
+                <img src={view.images[Math.min(shot, view.images.length - 1)]} alt={view.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+              </div>
+              {view.images.length > 1 ? (
+                <div className="row" style={{ justifyContent: "flex-start", gap: 8, flexWrap: "wrap" }}>
+                  {view.images.map((src, i) => (
+                    <button key={i} type="button" onClick={() => setShot(i)} aria-pressed={i === shot}
+                      style={{ width: 60, height: 60, flex: "none", padding: 0, borderRadius: 8, overflow: "hidden", cursor: "pointer", border: i === shot ? "2px solid var(--pk)" : "1px solid var(--bd)", background: "none" }}>
+                      <img src={src} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              {view.videoUrl ? (
+                <video src={view.videoUrl} controls preload="metadata" style={{ width: "100%", borderRadius: 10, border: "1px solid var(--bd)" }} />
+              ) : null}
+            </>
+          ) : (
+            <Cover cat={view.catIndex} h={340} />
+          )}
+        </div>
+        <div className="card">
+          <span className="chip">{view.store}{view.storeVerified ? <span title={lang === "ar" ? "بائع موثّق" : "Vendeur vérifié"} style={{ color: "#1d9bf0", marginInlineStart: 6 }}>✔</span> : null}</span>
+          <h1>{view.name}</h1>
+          <span className="v">{money(view.price)}</span>
+          {view.description ? (
+            <div style={{ margin: "4px 0 8px" }}>
+              <span className="k" style={{ fontSize: 13, display: "block", marginBottom: 4 }}>{lang === "ar" ? "الوصف" : "Description"}</span>
+              <RichText text={view.description} />
+            </div>
+          ) : null}
+          {inCart ? (
+            <Link className="btn d" href="/checkout">{t.cart} →</Link>
+          ) : (
+            <button className="btn" onClick={() => add(view!.id)}>
+              <svg className="i" viewBox="0 0 24 24"><path d={IC.cart} /></svg>{t.add}
+            </button>
+          )}
+          {!buying ? (
+            <button className="btn" onClick={() => { setBuying(true); setOmsg(""); setOerr(""); }}>
+              {lang === "ar" ? "اشترِ الآن" : "Acheter maintenant"}
+            </button>
+          ) : (
+            <form className="col" onSubmit={async (e) => {
+              e.preventDefault();
+              setOerr(""); setOmsg("");
+              const form = e.currentTarget;
+              const f = new FormData(form);
+              const receipt = f.get("receipt");
+              if (!(receipt instanceof File) || receipt.size === 0) {
+                setOerr(lang === "ar" ? "أرفق صورة وصل الدفع." : "Veuillez joindre l'image du reçu de paiement.");
+                return;
+              }
+              setSending(true);
+              try {
+                // 1) upload the receipt image (private bucket)
+                const up = new FormData();
+                up.append("file", receipt);
+                up.append("kind", "receipt");
+                const ur = await fetch("/api/upload", { method: "POST", body: up });
+                const ud = await ur.json().catch(() => null);
+                if (!ur.ok || !ud?.path) {
+                  if (ur.status === 401) { setOerr(lang === "ar" ? "سجّل الدخول أولاً للشراء." : "Connectez-vous pour acheter."); }
+                  else { setOerr(ud?.message || ud?.error || (lang === "ar" ? "تعذّر رفع الوصل." : "Échec du téléversement du reçu.")); }
+                  return;
+                }
+                // 2) create the order with the receipt path
+                const res = await fetch("/api/orders", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ productId: view!.id, method: f.get("method"), reference: f.get("ref"), receiptPath: ud.path }),
+                });
+                const d = await res.json().catch(() => null);
+                if (res.ok) { setBuying(false); setOmsg(lang === "ar" ? "تم إرسال طلبك — في انتظار تأكيد الإدارة، ثم يظهر رابط التحميل في مكتبتك." : "Commande envoyée — en attente de confirmation ; le lien de téléchargement apparaîtra dans votre bibliothèque."); }
+                else if (res.status === 401) { setOerr(lang === "ar" ? "سجّل الدخول أولاً للشراء." : "Connectez-vous pour acheter."); }
+                else { setOerr(d?.message || d?.error || "Erreur"); }
+              } finally {
+                setSending(false);
+              }
+            }}>
+              <label>{lang === "ar" ? "طريقة الدفع" : "Méthode de paiement"}
+                <select name="method" required defaultValue="CCP">
+                  <option value="CCP">CCP</option>
+                  <option value="BARIDIMOB">BaridiMob</option>
+                  <option value="RIP">RIP</option>
+                  <option value="REDOTPAY">RedotPay</option>
+                </select>
+              </label>
+              <label>{lang === "ar" ? "مرجع الدفع" : "Référence du paiement"}<input name="ref" required /></label>
+              <label>{lang === "ar" ? "صورة وصل الدفع" : "Image du reçu de paiement"}
+                <input name="receipt" type="file" accept="image/*" required />
+              </label>
+              <span className="k" style={{ fontSize: 13 }}>{lang === "ar" ? "ترفق الصورة مع طلبك لتتحقق منها الإدارة قبل التأكيد." : "Jointe à votre commande pour vérification par l'administration avant confirmation."}</span>
+              <div className="row" style={{ justifyContent: "flex-start", gap: 8 }}>
+                <button className="btn" type="submit" disabled={sending}>{sending ? (lang === "ar" ? "جارٍ الإرسال…" : "Envoi…") : (lang === "ar" ? "تأكيد الطلب" : "Confirmer la commande")}</button>
+                <button className="btn o" type="button" onClick={() => setBuying(false)} disabled={sending}>{lang === "ar" ? "إلغاء" : "Annuler"}</button>
+              </div>
+            </form>
+          )}
+          {omsg ? <p className="ok">{omsg}</p> : null}
+          {oerr ? <p className="err">{oerr}</p> : null}
+          <p className="k" style={{ margin: 0, display: "flex", gap: 8 }}>
+            <svg className="i" viewBox="0 0 24 24"><path d={IC.shield} /></svg>{t.secure}
+          </p>
+          <h3>{t.inc}</h3>
+          <span className="k">{t.incv}</span>
+        </div>
+      </div>
+      <div className="card">
+        <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
+          <h2 style={{ margin: 0 }}>{t.rev}</h2>
+          {revs.count > 0 ? <span className="row" style={{ gap: 8 }}><Stars n={revs.average} /> <b>{revs.average}</b> <span className="k">({revs.count})</span></span> : null}
+        </div>
+
+        {canReview ? (
+          <form className="col" style={{ gap: 8, marginTop: 10, borderBottom: "1px solid var(--bd)", paddingBottom: 14 }} onSubmit={async (e) => {
+            e.preventDefault();
+            if (revBusy) return;
+            const f = new FormData(e.currentTarget);
+            const rating = Number(f.get("rating"));
+            const comment = String(f.get("comment") || "");
+            setRevBusy(true); setRevMsg("");
+            try {
+              const res = await fetch("/api/reviews", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ productId: view!.id, rating, comment }) });
+              const d = await res.json().catch(() => null);
+              if (res.ok) { setRevMsg(lang === "ar" ? "شكراً! نُشر تقييمك." : "Merci ! Votre avis est publié."); loadReviews(); }
+              else { setRevMsg(d?.message || (lang === "ar" ? "تعذّر نشر التقييم." : "Échec de l'envoi.")); }
+            } finally { setRevBusy(false); }
+          }}>
+            <span className="k">{revs.mine ? (lang === "ar" ? "عدّل تقييمك" : "Modifier votre avis") : (lang === "ar" ? "قيّم هذا المنتج" : "Évaluez ce produit")}</span>
+            <label style={{ fontSize: 13 }}>{lang === "ar" ? "النجوم" : "Note"}
+              <select name="rating" defaultValue={String(revs.mine?.rating ?? 5)}>
+                {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{"★".repeat(n)} ({n})</option>)}
+              </select>
+            </label>
+            <textarea name="comment" defaultValue={revs.mine?.comment ?? ""} placeholder={lang === "ar" ? "تعليقك (اختياري)" : "Votre commentaire (optionnel)"} style={{ minHeight: 70 }} />
+            <div className="row" style={{ justifyContent: "flex-start", gap: 8 }}>
+              <button className="btn" type="submit" disabled={revBusy}>{revBusy ? "…" : (revs.mine ? (lang === "ar" ? "تحديث" : "Mettre à jour") : (lang === "ar" ? "نشر التقييم" : "Publier l'avis"))}</button>
+              {revMsg ? <span className="ok" style={{ margin: 0 }}>{revMsg}</span> : null}
+            </div>
+          </form>
+        ) : null}
+
+        {revs.reviews.length > 0 ? (
+          <div className="col" style={{ gap: 14, marginTop: 12 }}>
+            {revs.reviews.map((rv, i) => (
+              <div key={i} className="col" style={{ gap: 4 }}>
+                <div className="row" style={{ justifyContent: "flex-start", gap: 8 }}><Stars n={rv.rating} size={14} /><b style={{ fontSize: 14 }}>{rv.buyerName}</b></div>
+                {rv.comment ? <p style={{ margin: 0 }}>{rv.comment}</p> : null}
+                {rv.sellerReply ? <p className="k" style={{ margin: "2px 0 0", paddingInlineStart: 12, borderInlineStart: "2px solid var(--bd)" }}><b>{lang === "ar" ? "ردّ البائع: " : "Réponse du vendeur : "}</b>{rv.sellerReply}</p> : null}
+              </div>
+            ))}
+          </div>
+        ) : <span className="k" style={{ display: "block", marginTop: 10 }}>{t.norev}</span>}
+      </div>
+      <section>
+        <div className="sec-h"><h2>{t.rel}</h2></div>
+        <div className="grid">{related.map((r) => <ProductCard key={r.id} id={r.id} />)}</div>
+      </section>
+    </>
+  );
+}
