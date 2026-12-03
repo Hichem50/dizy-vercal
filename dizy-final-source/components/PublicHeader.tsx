@@ -7,6 +7,7 @@ import { useLang } from "@/components/LangProvider";
 import { useCart } from "@/components/CartProvider";
 import { Logo } from "@/components/Logo";
 import { NotifBell } from "@/components/NotifBell";
+import { IC } from "@/lib/icons";
 
 type Me = { fullName: string | null; email: string; role: string };
 
@@ -16,11 +17,13 @@ export function PublicHeader() {
   const path = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [menu, setMenu] = useState(false);
   const [me, setMe] = useState<Me | null>(null);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     let on = true;
+    setOpen(false); setMenu(false); // referme les menus à chaque navigation
     fetch("/api/me")
       .then((r) => r.json())
       .then((d) => { if (on) setMe(d?.user ?? null); })
@@ -71,17 +74,22 @@ export function PublicHeader() {
 
           {!ready ? null : me ? (
             <>
-              <Link className="lk" href="/library">{libLabel}</Link>
-              {me.role === "SELLER" || me.role === "ADMIN" ? (
-                <Link className="lk" href="/dashboard">{sellerSpace}</Link>
-              ) : null}
               <NotifBell />
-              <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <span style={{ width: 30, height: 30, flex: "none", borderRadius: "50%", background: "var(--tint)", color: "var(--pk)", display: "grid", placeItems: "center", fontWeight: 700, fontSize: 13 }} title={me.email}>
-                  {(name || me.email)[0]?.toUpperCase()}
-                </span>
-              </span>
-              <button className="btn o" onClick={logout}>{outLabel}</button>
+              <div className={"acct" + (menu ? " open" : "")}>
+                <button className="acct-btn" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((o) => !o)}>
+                  <span className="av" title={me.email}>{(name || me.email)[0]?.toUpperCase()}</span>
+                  <svg className="i chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg>
+                </button>
+                {menu ? <div className="acct-bk" onClick={() => setMenu(false)} /> : null}
+                <div className="acct-menu" role="menu">
+                  <div className="acct-head"><b>{name}</b><span className="k" dir="ltr">{me.email}</span></div>
+                  <Link role="menuitem" href="/library" onClick={() => setMenu(false)}><svg className="i" viewBox="0 0 24 24"><path d={IC.book} /></svg>{libLabel}</Link>
+                  {me.role === "SELLER" || me.role === "ADMIN" ? (
+                    <Link role="menuitem" href="/dashboard" onClick={() => setMenu(false)}><svg className="i" viewBox="0 0 24 24"><path d={IC.store} /></svg>{sellerSpace}</Link>
+                  ) : null}
+                  <button role="menuitem" className="danger" onClick={() => { setMenu(false); logout(); }}><svg className="i" viewBox="0 0 24 24"><path d="M16 17l5-5-5-5M21 12H9M13 4H7a2 2 0 00-2 2v12a2 2 0 002 2h6" /></svg>{outLabel}</button>
+                </div>
+              </div>
             </>
           ) : (
             <>
