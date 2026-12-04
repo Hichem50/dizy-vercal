@@ -19,11 +19,13 @@ export const metadata: Metadata = {
     title: "Dizy — Marketplace de produits numériques en Algérie",
     description: "Achetez et vendez des produits numériques en Algérie. Paiement local, livraison instantanée.",
     url: SITE_URL,
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Dizy — produits numériques, paiement local en Algérie" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "Dizy — Marketplace de produits numériques",
     description: "Achetez et vendez des produits numériques en Algérie.",
+    images: ["/og.png"],
   },
   icons: { icon: "/favicon.svg", shortcut: "/favicon.svg" },
   robots: { index: true, follow: true },

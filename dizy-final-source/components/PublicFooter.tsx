@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useLang } from "@/components/LangProvider";
 import { Logo } from "@/components/Logo";
+import { PaymentBadges } from "@/components/PaymentBadges";
 
 export function PublicFooter() {
   const { t, lang } = useLang();
@@ -35,6 +36,7 @@ export function PublicFooter() {
             <Link href="/refund">{lang === "ar" ? "الاسترجاع" : "Remboursement"}</Link>
           </div>
         </div>
+        <div className="fpay"><PaymentBadges /></div>
         <div className="cp">{t.copy}</div>
       </div>
     </footer>

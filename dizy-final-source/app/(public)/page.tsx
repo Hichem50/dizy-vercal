@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useLang } from "@/components/LangProvider";
 import { HeroArt } from "@/components/Hero";
 import { ProductCard } from "@/components/ProductCard";
+import { PaymentBadges } from "@/components/PaymentBadges";
 import { CATS, PRODUCTS } from "@/lib/data";
 import { IC } from "@/lib/icons";
 
@@ -49,6 +50,7 @@ export default function Home() {
               <li key={i}><svg className="i" viewBox="0 0 24 24"><path d={IC.check} /></svg>{s}</li>
             ))}
           </ul>
+          <PaymentBadges />
         </div>
         <HeroArt />
       </section>

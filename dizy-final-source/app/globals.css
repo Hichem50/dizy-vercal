@@ -221,3 +221,53 @@ form.dform .full{grid-column:1/-1}
 @media(prefers-reduced-motion:reduce){
   .hero .txt>*,.hero .hs,.hero~section{animation:none!important;opacity:1!important;transform:none!important;filter:none!important}
 }
+
+/* ============ professional polish: depth, type, cards, paiements, skeletons ============ */
+:root{
+  --sh-sm:0 1px 2px rgba(21,23,58,.06),0 1px 1px rgba(21,23,58,.04);
+  --sh-md:0 8px 24px -10px rgba(21,23,58,.16);
+  --sh-lg:0 22px 50px -22px rgba(21,23,58,.30);
+}
+/* depth + rhythm */
+.card{box-shadow:var(--sh-sm)}
+h1,h2{text-wrap:balance}
+.hero h1{font-size:clamp(30px,4.3vw,46px);line-height:1.07;letter-spacing:-.025em}
+.hero p{font-size:17px;line-height:1.6}
+.hero{box-shadow:var(--sh-sm)}
+.sec-h h2{font-size:clamp(20px,2.3vw,26px)}
+main.pm{gap:48px}
+
+/* product card */
+.pc{padding:12px;gap:7px;box-shadow:var(--sh-sm)}
+.pc:hover{box-shadow:var(--sh-md)}
+.pc .pcover{position:relative;display:block;aspect-ratio:16/10;border-radius:12px;overflow:hidden;background:var(--tint)}
+.pc .pcover .cover{height:100%!important;border-radius:0}
+.pc .pcover img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s var(--ease)}
+.pc:hover .pcover img{transform:scale(1.04)}
+.pcat{position:absolute;inset-inline-start:8px;top:8px;background:rgba(255,255,255,.93);color:var(--ink);font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;box-shadow:var(--sh-sm);backdrop-filter:blur(4px)}
+.pc h3{margin:3px 0 0;font-size:15px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em}
+.pc h3 a:hover{color:var(--pk)}
+.pshop{display:inline-flex;align-items:center;gap:5px;color:var(--mut);font-size:12.5px}
+.vtick{width:14px;height:14px;flex:none}.vtick circle{fill:#1d9bf0}
+.prate{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mut)}
+.prate b{color:var(--ink);font-size:13px;font-weight:700}
+.stars{display:inline-flex;gap:1px}
+.stars svg{width:13px;height:13px;fill:#d9dde4}
+.stars svg.on{fill:#f5a623}
+.prow{margin-top:auto;padding-top:4px}
+
+/* paiements acceptés */
+.pay{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pay-l{font-size:12.5px;color:var(--mut);font-weight:500}
+.pay-b{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--body);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:5px 9px;box-shadow:var(--sh-sm)}
+.pay-b svg{width:15px;height:15px;fill:none;stroke:var(--pri);stroke-width:1.6;stroke-linecap:round}
+.fpay{margin-top:26px;padding-top:18px;border-top:1px solid var(--bd)}
+.fpay .pay-b{background:var(--bg)}
+
+/* skeletons (chargement) */
+.sk{position:relative;overflow:hidden;background:var(--bd);border-radius:8px}
+.sk-l{height:12px;margin-top:5px}
+.pcover.sk{aspect-ratio:16/10;border-radius:12px;margin-bottom:5px}
+.sk::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:shimmer 1.3s infinite}
+@keyframes shimmer{100%{transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce){.sk::after{animation:none}}

@@ -32,6 +32,7 @@ function CatalogueInner() {
           price: p.price,
           catIndex: catIndexOf(p.catKey),
           storeName: p.storeName,
+          storeVerified: Boolean(p.storeVerified),
           image: p.images?.[0] ?? null,
         }));
         setReal(list);
@@ -42,12 +43,17 @@ function CatalogueInner() {
     };
   }, []);
 
-  const usingReal = real !== null && real.length > 0;
+  const loading = real === null;
+  const usingReal = !loading && (real as CardProduct[]).length > 0;
   const sample: CardProduct[] = PRODUCTS.map((p) => ({
     id: p.id,
     title: lang === "ar" ? p.ar : p.fr,
     price: p.price,
     catIndex: p.cat,
+    storeName: p.shop,
+    storeVerified: true,
+    rating: p.rating,
+    ratingCount: p.ratingCount,
   }));
   const source = usingReal ? (real as CardProduct[]) : sample;
 
@@ -61,7 +67,7 @@ function CatalogueInner() {
       <div className="sec-h">
         <div>
           <h1>{t.nav[1]}</h1>
-          <p className="note">{list.length} {t.items}</p>
+          <p className="note">{loading ? "…" : `${list.length} ${t.items}`}</p>
         </div>
       </div>
       <label style={{ display: "block" }}>
@@ -74,7 +80,16 @@ function CatalogueInner() {
         ))}
       </div>
       <div className="grid" style={{ marginTop: 16 }}>
-        {list.length ? (
+        {loading ? (
+          Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="card pc" aria-hidden="true">
+              <div className="pcover sk" />
+              <div className="sk sk-l" style={{ width: "78%" }} />
+              <div className="sk sk-l" style={{ width: "46%" }} />
+              <div className="row prow"><div className="sk sk-l" style={{ width: 64 }} /><div className="sk sk-l" style={{ width: 52, height: 32 }} /></div>
+            </div>
+          ))
+        ) : list.length ? (
           list.map((p) => <ProductCard key={p.id} product={p} />)
         ) : (
           <div style={{ gridColumn: "1/-1" }} className="empty">
