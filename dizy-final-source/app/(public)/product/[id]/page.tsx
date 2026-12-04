@@ -9,6 +9,7 @@ import { Cover } from "@/components/Cover";
 import { RichText } from "@/components/RichText";
 import { ProductCard, type CardProduct } from "@/components/ProductCard";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { PaymentBadges } from "@/components/PaymentBadges";
 import { CATS, PRODUCTS } from "@/lib/data";
 import { IC } from "@/lib/icons";
 
@@ -101,7 +102,27 @@ export default function ProductPage() {
     };
   }
 
-  if (!mock && state === "loading") return <p className="note">…</p>;
+  if (!mock && state === "loading")
+    return (
+      <>
+        <div className="sk sk-l" style={{ width: 220, height: 13, marginBottom: 16 }} />
+        <div className="two">
+          <div className="card" style={{ padding: 12 }}>
+            <div className="sk" style={{ aspectRatio: "4/3", borderRadius: 12 }} />
+            <div className="row" style={{ justifyContent: "flex-start", gap: 8, marginTop: 10 }}>
+              {[0, 1, 2, 3].map((i) => <div key={i} className="sk" style={{ width: 60, height: 60, borderRadius: 8 }} />)}
+            </div>
+          </div>
+          <div className="card">
+            <div className="sk sk-l" style={{ width: 120, height: 22, borderRadius: 99 }} />
+            <div className="sk sk-l" style={{ width: "85%", height: 24, marginTop: 10 }} />
+            <div className="sk sk-l" style={{ width: 120, height: 30, marginTop: 10 }} />
+            <div className="sk sk-l" style={{ width: "100%", height: 44, borderRadius: 999, marginTop: 14 }} />
+            <div className="sk sk-l" style={{ width: "100%", height: 44, borderRadius: 999, marginTop: 8 }} />
+          </div>
+        </div>
+      </>
+    );
   if (!view) return <div className="empty"><b>404</b><Link className="btn" href="/catalogue">{t.nav[1]}</Link></div>;
 
   const inCart = items.includes(view.id);
@@ -145,7 +166,7 @@ export default function ProductPage() {
             <Cover cat={view.catIndex} h={340} />
           )}
         </div>
-        <div className="card">
+        <div className="card pbuy">
           {view.storeSlug ? (
             <div className="row" style={{ justifyContent: "flex-start", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
               <Link className="chip" href={`/boutique/${view.storeSlug}`} style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 6 }}>
@@ -162,7 +183,13 @@ export default function ProductPage() {
             </div>
           )}
           <h1>{view.name}</h1>
-          <span className="v">{money(view.price)}</span>
+          <div className="pbuy-price">
+            <span className="v">{money(view.price)}</span>
+            <span className="pbuy-inst">
+              <svg className="i" viewBox="0 0 24 24"><path d={IC.check} /></svg>
+              {lang === "ar" ? "تحميل فوري بعد التأكيد" : "Téléchargement immédiat après confirmation"}
+            </span>
+          </div>
           {view.description ? (
             <div style={{ margin: "4px 0 8px" }}>
               <span className="k" style={{ fontSize: 13, display: "block", marginBottom: 4 }}>{lang === "ar" ? "الوصف" : "Description"}</span>
@@ -242,6 +269,9 @@ export default function ProductPage() {
           <p className="k" style={{ margin: 0, display: "flex", gap: 8 }}>
             <svg className="i" viewBox="0 0 24 24"><path d={IC.shield} /></svg>{t.secure}
           </p>
+          <div style={{ borderTop: "1px solid var(--bd)", paddingTop: 12 }}>
+            <PaymentBadges />
+          </div>
           <h3>{t.inc}</h3>
           <span className="k">{t.incv}</span>
         </div>

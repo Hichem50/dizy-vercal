@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLang } from "@/components/LangProvider";
@@ -15,6 +15,16 @@ export default function Home() {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState(-1);
+  const [stats, setStats] = useState<{ products: number; verifiedSellers: number; byCat: Record<string, number> } | null>(null);
+
+  useEffect(() => {
+    let on = true;
+    fetch("/api/stats/public")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (on && d && typeof d.products === "number") setStats(d); })
+      .catch(() => {});
+    return () => { on = false; };
+  }, []);
   const trending = lang === "ar"
     ? ["قوالب Notion", "لوحات تحكم", "خطوط عربية", "حزم أيقونات"]
     : ["Templates Notion", "Dashboards", "Polices arabes", "Packs d'icônes"];
@@ -55,15 +65,41 @@ export default function Home() {
         <HeroArt />
       </section>
 
+      {stats && (stats.products > 0 || stats.verifiedSellers > 0) ? (
+        <section className="statband" aria-label={lang === "ar" ? "أرقام المنصة" : "Chiffres de la plateforme"}>
+          <div className="statb">
+            <b>{stats.products.toLocaleString(lang === "ar" ? "ar" : "fr")}</b>
+            <span>{lang === "ar" ? "منتج رقمي" : "produits"}</span>
+          </div>
+          <div className="statb">
+            <b>{stats.verifiedSellers.toLocaleString(lang === "ar" ? "ar" : "fr")}</b>
+            <span>{lang === "ar" ? "بائع موثّق" : "vendeurs vérifiés"}</span>
+          </div>
+          <div className="statb">
+            <b>{CATS.length.toLocaleString(lang === "ar" ? "ar" : "fr")}</b>
+            <span>{lang === "ar" ? "فئة" : "catégories"}</span>
+          </div>
+          <div className="statb">
+            <b>100%</b>
+            <span>{lang === "ar" ? "دفع محلي" : "paiement local"}</span>
+          </div>
+        </section>
+      ) : null}
+
       <section>
         <div className="sec-h"><h2>{t.cats}</h2></div>
         <div className="catg">
           {CATS.map((c, i) => (
-            <Link key={c.key} href={`/catalogue?cat=${i}`}>
+            <Link key={c.key} className="catt" href={`/catalogue?cat=${i}`}>
               <i style={{ background: c.color }}>
                 <svg className="i" viewBox="0 0 24 24"><path d={IC[c.icon]} /></svg>
               </i>
-              {lang === "ar" ? c.ar : c.fr}
+              <span className="catt-b">
+                <span className="catt-n">{lang === "ar" ? c.ar : c.fr}</span>
+                {stats && stats.byCat[c.key] ? (
+                  <span className="catt-c">{stats.byCat[c.key]} {lang === "ar" ? "منتج" : stats.byCat[c.key] > 1 ? "produits" : "produit"}</span>
+                ) : null}
+              </span>
             </Link>
           ))}
         </div>

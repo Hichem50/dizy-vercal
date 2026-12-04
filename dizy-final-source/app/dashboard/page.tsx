@@ -467,8 +467,14 @@ export default function Dashboard() {
               <div className="full"><label style={{ marginBottom: 6 }}>{t.pDesc}</label><MarkdownField name="d" lang={lang === "ar" ? "ar" : "fr"} placeholder={lang === "ar" ? "اشرح منتجك… استعمل أزرار التنسيق للعناوين والقوائم." : "Décrivez votre produit… utilisez la barre d'outils pour mettre en forme."} /></div>
               <div className="full">
                 <label style={{ marginBottom: 8 }}>{lang === "ar" ? "صور المنتج (يُنصح بـ 5 صور، حتى 8)" : "Images du produit (5 recommandées, jusqu'à 8)"}</label>
-                <input name="images" type="file" accept="image/*" multiple required />
-                <small style={{ color: "var(--mut)", display: "block", marginTop: 6 }}>{lang === "ar" ? "الصورة الأولى تظهر في الكتالوج. هذه الصور عامة لعرض المنتج." : "La 1ʳᵉ image sert de vignette au catalogue. Ces images sont publiques (présentation)."}</small>
+                <div className="drop imgdrop">
+                  <div className="imgdrop-h">
+                    <svg className="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM3 16l5-5 4 4 3-3 6 6" strokeLinecap="round" strokeLinejoin="round" /><circle cx="9" cy="9" r="1.6" /></svg>
+                    <b>{lang === "ar" ? "أضف صورًا حقيقية وواضحة" : "Ajoutez des images réelles et nettes"}</b>
+                  </div>
+                  <input name="images" type="file" accept="image/*" multiple required />
+                  <small style={{ color: "var(--mut)", display: "block", marginTop: 8 }}>{lang === "ar" ? "المنتجات بصور حقيقية تبيع أكثر وتبني ثقة المشتري. الصورة الأولى تظهر كصورة المنتج في الكتالوج." : "Les produits avec de vraies images se vendent mieux et rassurent l'acheteur. La 1ʳᵉ image sert de vignette au catalogue."}</small>
+                </div>
               </div>
               <div className="full">
                 <label style={{ marginBottom: 8 }}>{lang === "ar" ? "فيديو تعريفي (اختياري)" : "Vidéo de présentation (optionnelle)"}</label>

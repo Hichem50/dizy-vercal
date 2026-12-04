@@ -271,3 +271,38 @@ main.pm{gap:48px}
 .sk::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:shimmer 1.3s infinite}
 @keyframes shimmer{100%{transform:translateX(100%)}}
 @media(prefers-reduced-motion:reduce){.sk::after{animation:none}}
+
+/* ============ stages 22–28 : bandeau chiffres, catégories, page produit/boutique, dropzone ============ */
+/* bandeau de chiffres (accueil) */
+.statband{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.statb{background:var(--card);border:1px solid var(--bd);border-radius:16px;box-shadow:var(--sh-sm);padding:18px 14px;display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center}
+.statb b{font-family:"Bricolage Grotesque",sans-serif;font-size:clamp(23px,3vw,32px);font-weight:800;color:var(--ink);letter-spacing:-.02em;line-height:1}
+.statb span{font-size:13px;color:var(--mut)}
+@media(max-width:640px){.statband{grid-template-columns:1fr 1fr}}
+
+/* tuiles de catégories + compteur */
+.catg a.catt{gap:16px;justify-content:flex-start}
+.catt-b{display:flex;flex-direction:column;gap:3px;width:100%}
+.catt-n{font-weight:600;color:var(--ink)}
+.catt-c{font-size:12px;color:var(--mut);font-weight:500}
+
+/* page produit : encart d'achat collant + rassurance */
+.pbuy-price{display:flex;flex-direction:column;gap:6px}
+.pbuy-inst{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ok);font-weight:600}
+.pbuy-inst svg.i{width:16px;height:16px;color:var(--ok)}
+@media(min-width:861px){.two>.pbuy{position:sticky;top:84px}}
+
+/* page boutique : en-tête */
+.shop-id{padding:16px 20px 20px;display:flex;gap:16px;align-items:flex-start}
+.shop-logo{width:72px;height:72px;flex:none;border-radius:16px;object-fit:cover;border:1px solid var(--bd);margin-top:-48px;background:#fff;box-shadow:var(--sh-md)}
+.shop-logo-ph{display:grid;place-items:center;font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:30px;color:var(--pk);background:var(--tint)}
+.shop-name{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.shop-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+
+/* états vides plus chaleureux */
+.empty span{font-size:13.5px;color:var(--mut);max-width:340px;line-height:1.5}
+
+/* dropzone images (espace vendeur) */
+.imgdrop-h{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:13.5px}
+.imgdrop-h svg.i{width:20px;height:20px;color:var(--pri)}
+.imgdrop input[type=file]{margin-top:10px;background:var(--card)}
