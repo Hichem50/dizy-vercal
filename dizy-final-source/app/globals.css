@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;450;500;600;700&family=Tajawal:wght@400;500;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;450;500;600;700&family=Tajawal:wght@400;500;700;800;900&display=swap');
 
 :root{
   --pri:#fb5e12;--pri2:#d4480a;--tint:#fff2ea;--pk:#c7430a;--ink:#16171c;--body:#3a3d45;
@@ -450,3 +450,81 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{border-radius:10
 .artic-tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:26px}
 .artic-cta{margin-top:26px;gap:14px}
 .artic-cta b{font-size:17px}
+
+/* ========================================================================
+   DIZY — Identité visuelle « Gumroad orange » (couche globale, tout le site)
+   Appliquée après tout le reste : jetons + composants partagés.
+   ======================================================================== */
+:root{
+  --pri:#F9561A;--pri2:#D23E08;--pk:#C23F08;--tint:#FFE7D4;
+  --ink:#241403;--body:#4a3a2a;--mut:#8a7563;
+  --bd:#241403;--bg:#FFF2DE;--card:#ffffff;--deep:#241403;
+  --yellow:#FFC43D;--pinky:#FF90E8;
+  --sh-sm:3px 3px 0 var(--ink);--sh-md:5px 5px 0 var(--ink);--sh-lg:8px 8px 0 var(--ink);
+  --nbw:2.5px;--ease:cubic-bezier(.2,.7,.2,1)
+}
+body{background:var(--bg);font-weight:500}
+h1,h2,h3,.disp{font-weight:800}
+[dir=rtl] h1,[dir=rtl] h2,[dir=rtl] h3,[dir=rtl] .disp,[dir=rtl] .brand b{font-weight:900}
+
+/* boutons */
+.btn{border:var(--nbw) solid var(--ink);box-shadow:var(--sh-sm);font-weight:900;transition:transform .12s var(--ease),box-shadow .12s var(--ease),background .12s}
+.btn:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--ink)}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink);scale:1}
+.btn.o{background:#fff;color:var(--ink);border-color:var(--ink)}
+.btn.o:hover{background:#fff;border-color:var(--ink)}
+.btn.d{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn:not(.o):not(.d){background:var(--pri);box-shadow:var(--sh-sm)}
+.btn:not(.o):not(.d):hover{background:var(--pri);box-shadow:5px 5px 0 var(--ink)}
+.btn:not(.o):not(.d):active{box-shadow:1px 1px 0 var(--ink)}
+.btn:disabled{box-shadow:none;transform:none}
+
+/* surfaces */
+.card,.statb{border:var(--nbw) solid var(--ink);box-shadow:var(--sh-sm)}
+.pc:hover{box-shadow:var(--sh-md);transform:translate(-3px,-3px);border-color:var(--ink)}
+.catg a{border:var(--nbw) solid var(--ink);box-shadow:var(--sh-sm)}
+.catg a:hover{border-color:var(--ink);transform:translate(-3px,-3px) rotate(-1deg);box-shadow:var(--sh-md)}
+.catg i{border:var(--nbw) solid var(--ink);box-shadow:2px 2px 0 var(--ink)}
+
+/* champs */
+input,select,textarea{border:var(--nbw) solid var(--ink);font-weight:600}
+input:focus,select:focus,textarea:focus{border-color:var(--ink);box-shadow:3px 3px 0 var(--pri)}
+
+/* pastilles, chips, tags, segment */
+.chip{border:var(--nbw) solid var(--ink);font-weight:800}
+.pills button,.pills a,.htags a{border:var(--nbw) solid var(--ink);font-weight:800}
+.pills button[aria-pressed=true]{background:var(--yellow);color:var(--ink);border-color:var(--ink)}
+.seg{border:var(--nbw) solid var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink)}
+.acct-btn{border:var(--nbw) solid var(--ink);box-shadow:2px 2px 0 var(--ink)}
+.badge{border:2px solid var(--ink)}
+
+/* header */
+.ph{background:var(--bg);backdrop-filter:none;border-bottom:var(--nbw) solid var(--ink)}
+.pn a[aria-current=page]{background:var(--yellow);color:var(--ink);border:2px solid var(--ink)}
+
+/* hero → panneau orange plein */
+.hero{background:var(--pri);border:3px solid var(--ink);box-shadow:var(--sh-lg);color:#fff}
+.hero::before{display:none}
+.hero h1,.hero p{color:#fff}
+.hero .trust{color:#fff}.hero .trust svg.i{color:#fff}
+.hsearch{border:var(--nbw) solid var(--ink);box-shadow:var(--sh-sm)}
+.htags a{background:#fff}
+
+/* page produit : étiquette de prix + encart paiement */
+.price-tag{border:3px solid var(--ink);box-shadow:5px 5px 0 var(--pri)}
+.payto{border:var(--nbw) solid var(--ink)}
+
+/* CTA + footer */
+.cta{border:3px solid var(--ink);box-shadow:var(--sh-lg)}
+.pf{border-top:var(--nbw) solid var(--ink)}
+
+/* tableau de bord */
+aside.sb{border-inline-end:var(--nbw) solid var(--ink)}
+.dhead{border-bottom:var(--nbw) solid var(--ink)}
+aside.sb nav button[aria-current=page]{background:var(--yellow);color:var(--ink)}
+
+/* Q&R + auth : bordures plus franches */
+.qa-bub{border-width:2px}
+.qa-head-ic{border:2px solid var(--ink)}
+.auth-box{border:3px solid var(--ink);box-shadow:var(--sh-lg)}
