@@ -535,10 +535,10 @@ aside.sb nav button[aria-current=page]{background:var(--yellow);color:var(--ink)
 svg.lu{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:middle}
 
 /* bandeau défilant */
-.marq{overflow:hidden;border-block:var(--nbw) solid var(--ink);background:var(--pri);color:#fff;border-radius:0}
-.marq>div{display:flex;gap:30px;white-space:nowrap;padding:9px 0;font-weight:900;font-size:15px;animation:marq 24s linear infinite}
-[dir=rtl] .marq>div{animation-direction:reverse}
-@keyframes marq{to{transform:translateX(50%)}}
+.marq{overflow:hidden;border-block:var(--nbw) solid var(--ink);background:var(--pri);color:#fff}
+.marq>div{display:flex;width:max-content;white-space:nowrap;padding:9px 0;font-weight:900;font-size:15px;direction:ltr;animation:marq 30s linear infinite;will-change:transform}
+.marq>div>span{display:block}
+@keyframes marq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 
 /* mascotte dans la hero */
 .hero-dizo{display:grid;place-items:center;min-height:230px}
@@ -595,3 +595,18 @@ svg.lu{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;str
   .marq>div,.m-body,.m-arm,.m-ant,.m-lid,.mini,.prop{animation:none!important}
   .m-lid{transform:scaleY(0)}
 }
+
+/* ===== Carousel « produits mis en avant » (cartes plus grandes + flèches par lot) ===== */
+.caro{position:relative}
+.caro-track{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:6px 2px 10px;scroll-padding-inline:2px}
+.caro-track::-webkit-scrollbar{display:none}
+.caro-item{flex:0 0 auto;width:clamp(250px,78vw,288px);scroll-snap-align:start;min-width:0;display:flex}
+.caro-item>*{width:100%}
+.caro-nav{position:absolute;top:50%;z-index:3;width:48px;height:48px;border-radius:50%;background:#fff;border:var(--nbw) solid var(--ink);box-shadow:var(--sh-sm);display:grid;place-items:center;cursor:pointer;color:var(--ink);transform:translateY(-50%);transition:transform .12s,box-shadow .12s}
+.caro-nav:hover{transform:translateY(-50%) translate(-2px,-2px);box-shadow:5px 5px 0 var(--ink)}
+.caro-nav:active{transform:translateY(-50%) translate(1px,1px);box-shadow:1px 1px 0 var(--ink)}
+.caro-nav svg.i{width:24px;height:24px;stroke-width:2.6}
+.caro-nav.prev{inset-inline-start:-12px}
+.caro-nav.next{inset-inline-end:-12px}
+[dir=rtl] .caro-nav svg.i{transform:scaleX(-1)}
+@media(max-width:600px){.caro-nav{width:40px;height:40px}.caro-nav.prev{inset-inline-start:-4px}.caro-nav.next{inset-inline-end:-4px}.caro-nav svg.i{width:20px;height:20px}}

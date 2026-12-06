@@ -6,8 +6,7 @@ import { useRouter } from "next/navigation";
 import { useLang } from "@/components/LangProvider";
 import { Dizo, DizoDefs } from "@/components/Dizo";
 import { HowToUse } from "@/components/HowToUse";
-import { ProductCard } from "@/components/ProductCard";
-import { PaymentBadges } from "@/components/PaymentBadges";
+import { FeaturedCarousel } from "@/components/FeaturedCarousel";
 import { CATS, PRODUCTS } from "@/lib/data";
 import { IC } from "@/lib/icons";
 
@@ -66,7 +65,6 @@ export default function Home() {
               <li key={i}><svg className="i" viewBox="0 0 24 24"><path d={IC.check} /></svg>{s}</li>
             ))}
           </ul>
-          <PaymentBadges />
         </div>
         <div className="hero-dizo"><Dizo /></div>
       </section>
@@ -117,9 +115,7 @@ export default function Home() {
 
       <section>
         <div className="sec-h"><h2>{t.feat}</h2><Link className="lk" href="/catalogue">{t.seeAll} →</Link></div>
-        <div className="grid">
-          {["p1", "p5", "p4", "p6"].map((id) => <ProductCard key={id} id={id} />)}
-        </div>
+        <FeaturedCarousel />
         <p className="note" style={{ marginTop: 10 }}>{t.sample}</p>
       </section>
 
