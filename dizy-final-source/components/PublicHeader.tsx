@@ -76,6 +76,7 @@ export function PublicHeader() {
                 {menu ? <div className="acct-bk" onClick={() => setMenu(false)} /> : null}
                 <div className="acct-menu" role="menu">
                   <div className="acct-head"><b>{name}</b><span className="k" dir="ltr">{me.email}</span></div>
+                  <Link role="menuitem" href="/account" onClick={() => setMenu(false)}><svg className="i" viewBox="0 0 24 24"><path d={IC.user} /></svg>{lang === "ar" ? "حسابي" : "Mon compte"}</Link>
                   <Link role="menuitem" href="/library" onClick={() => setMenu(false)}><svg className="i" viewBox="0 0 24 24"><path d={IC.book} /></svg>{libLabel}</Link>
                   {me.role === "SELLER" || me.role === "ADMIN" ? (
                     <Link role="menuitem" href="/dashboard" onClick={() => setMenu(false)}><svg className="i" viewBox="0 0 24 24"><path d={IC.store} /></svg>{sellerSpace}</Link>

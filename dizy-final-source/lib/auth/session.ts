@@ -5,6 +5,7 @@ export type Profile = {
   id: string;
   email: string;
   fullName: string | null;
+  phone: string | null;
   role: "BUYER" | "SELLER" | "ADMIN";
 };
 
@@ -17,17 +18,18 @@ export async function getCurrentUser(): Promise<Profile | null> {
   const admin = createAdminClient();
   const { data } = await admin
     .from("users")
-    .select("id, email, full_name, role")
+    .select("id, email, full_name, phone, role")
     .eq("id", user.id)
     .single();
 
   if (!data) {
-    return { id: user.id, email: user.email ?? "", fullName: null, role: "BUYER" };
+    return { id: user.id, email: user.email ?? "", fullName: null, phone: null, role: "BUYER" };
   }
   return {
     id: data.id,
     email: data.email,
     fullName: data.full_name,
+    phone: data.phone ?? null,
     role: data.role,
   };
 }
