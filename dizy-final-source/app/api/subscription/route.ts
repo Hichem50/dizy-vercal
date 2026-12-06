@@ -47,6 +47,7 @@ export async function POST(req: Request) {
     const body = await req.json().catch(() => null);
     const method = String(body?.method ?? "");
     const reference = String(body?.reference ?? "").trim();
+    const receiptPath = body?.receiptPath ? String(body.receiptPath) : null;
     if (!METHODS.includes(method) || !reference) {
       return NextResponse.json({ error: "INVALID_INPUT" }, { status: 400 });
     }
@@ -81,7 +82,7 @@ export async function POST(req: Request) {
 
     const { error: pe } = await admin
       .from("subscription_payments")
-      .insert({ subscription_id: sub.id, method, reference, status: "PENDING" });
+      .insert({ subscription_id: sub.id, method, reference, status: "PENDING", receipt_url: receiptPath });
     if (pe) return NextResponse.json({ error: "PAYMENT_CREATE_FAILED", message: pe.message }, { status: 500 });
 
     return NextResponse.json({ ok: true, status: "PENDING" });

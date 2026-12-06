@@ -189,10 +189,15 @@ form.dform .full{grid-column:1/-1}
 #toast.on{opacity:1;transform:none}
 @media(max-width:860px){
   .app{grid-template-columns:1fr}
-  aside.sb{position:sticky;top:0;z-index:6;height:auto;flex-direction:row;align-items:center;padding:8px 12px;gap:10px;border-inline-end:0;border-bottom:1px solid var(--bd);overflow-x:auto}
-  aside.sb nav{flex-direction:row}aside.sb nav button{white-space:nowrap;padding:8px 12px}
+  aside.sb{position:sticky;top:0;z-index:6;height:auto;flex-direction:row;align-items:center;flex-wrap:nowrap;padding:8px 12px;gap:10px;border-inline-end:0;border-bottom:1px solid var(--bd);overflow-x:auto}
+  aside.sb>*{flex:0 0 auto}
+  aside.sb .brand{flex:0 0 auto}
+  aside.sb .sb-me{display:none}
+  aside.sb nav{flex:0 0 auto;flex-direction:row;gap:4px}
+  aside.sb nav button{flex:0 0 auto;white-space:nowrap;padding:8px 12px;width:auto}
   .sub-side,aside.sb .brand small{display:none}
-  .dhead,.dmain{padding-inline:16px}.qa{grid-template-columns:1fr}form.dform{grid-template-columns:1fr}
+  .dhead{padding-inline:16px;flex-wrap:wrap;row-gap:8px}
+  .dmain{padding-inline:16px}.qa{grid-template-columns:1fr}form.dform{grid-template-columns:1fr}
 }
 
 /* ---- motion (css-animations) : entrées en fondu, réactivité au clic, respect de reduced-motion ---- */
@@ -306,3 +311,18 @@ main.pm{gap:48px}
 .imgdrop-h{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:13.5px}
 .imgdrop-h svg.i{width:20px;height:20px;color:var(--pri)}
 .imgdrop input[type=file]{margin-top:10px;background:var(--card)}
+
+/* encart « payer sur le compte officiel Dizy » (page produit) */
+.payto{background:var(--tint);border:1px solid color-mix(in srgb,var(--pri) 30%,var(--bd));border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.payto-h{font-weight:600;color:var(--ink);font-size:13.5px}
+.payto-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.payto-row code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:17px;font-weight:700;color:var(--pk);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:6px 12px;user-select:all;word-break:break-all}
+.payto-ho{font-size:13px;color:var(--body)}
+.payto-warn{font-size:12.5px;color:#b42318;font-weight:500;line-height:1.5}
+.payto-note{font-size:12.5px;color:var(--mut);line-height:1.5}
+
+/* boutique incomplète : porte « complétez votre boutique » avant d'afficher le compte */
+.gatecard{border:1px solid color-mix(in srgb,var(--pri) 30%,var(--bd))}
+.gatechk{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.gatechk li.ok{color:var(--ok);font-weight:600}
+.gatechk li.no{color:var(--mut)}

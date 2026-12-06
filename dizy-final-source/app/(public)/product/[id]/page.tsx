@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useLang } from "@/components/LangProvider";
-import { useCart } from "@/components/CartProvider";
 import { Cover } from "@/components/Cover";
 import { RichText } from "@/components/RichText";
 import { ProductCard, type CardProduct } from "@/components/ProductCard";
@@ -23,11 +22,19 @@ type View = { id: string; name: string; catIndex: number; price: number; store: 
 export default function ProductPage() {
   const { id } = useParams<{ id: string }>();
   const { lang, t, money } = useLang();
-  const { items, add } = useCart();
   const [buying, setBuying] = useState(false);
   const [sending, setSending] = useState(false);
   const [omsg, setOmsg] = useState("");
   const [oerr, setOerr] = useState("");
+  const [payAcc, setPayAcc] = useState<{ accounts: Record<string, { number: string; holder: string }>; note: string } | null>(null);
+  const [method, setMethod] = useState("CCP");
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    let on = true;
+    fetch("/api/payment-accounts").then((r) => (r.ok ? r.json() : null)).then((d) => { if (on && d && d.accounts) setPayAcc(d); }).catch(() => {});
+    return () => { on = false; };
+  }, []);
 
   const mock = PRODUCTS.find((x) => x.id === id);
   const [state, setState] = useState<"loading" | "notfound" | CardProduct | null>(mock ? null : "loading");
@@ -125,7 +132,6 @@ export default function ProductPage() {
     );
   if (!view) return <div className="empty"><b>404</b><Link className="btn" href="/catalogue">{t.nav[1]}</Link></div>;
 
-  const inCart = items.includes(view.id);
   const related = PRODUCTS.filter((x) => x.id !== view!.id).slice(0, 4);
 
   const Stars = ({ n, size = 16 }: { n: number; size?: number }) => (
@@ -196,13 +202,6 @@ export default function ProductPage() {
               <RichText text={view.description} />
             </div>
           ) : null}
-          {inCart ? (
-            <Link className="btn d" href="/checkout">{t.cart} →</Link>
-          ) : (
-            <button className="btn" onClick={() => add(view!.id)}>
-              <svg className="i" viewBox="0 0 24 24"><path d={IC.cart} /></svg>{t.add}
-            </button>
-          )}
           {!buying ? (
             <button className="btn" onClick={() => { setBuying(true); setOmsg(""); setOerr(""); }}>
               {lang === "ar" ? "اشترِ الآن" : "Acheter maintenant"}
@@ -213,9 +212,13 @@ export default function ProductPage() {
               setOerr(""); setOmsg("");
               const form = e.currentTarget;
               const f = new FormData(form);
+              if (payAcc && !payAcc.accounts[method]) {
+                setOerr(lang === "ar" ? "طريقة الدفع هذه غير متاحة حاليًا — اختر طريقة أخرى." : "Cette méthode n'est pas disponible — choisissez-en une autre.");
+                return;
+              }
               const receipt = f.get("receipt");
               if (!(receipt instanceof File) || receipt.size === 0) {
-                setOerr(lang === "ar" ? "أرفق صورة وصل الدفع." : "Veuillez joindre l'image du reçu de paiement.");
+                setOerr(lang === "ar" ? "أرفق وصل الدفع (صورة أو PDF)." : "Veuillez joindre le reçu de paiement (image ou PDF).");
                 return;
               }
               setSending(true);
@@ -246,16 +249,34 @@ export default function ProductPage() {
               }
             }}>
               <label>{lang === "ar" ? "طريقة الدفع" : "Méthode de paiement"}
-                <select name="method" required defaultValue="CCP">
+                <select name="method" required value={method} onChange={(e) => setMethod(e.target.value)}>
                   <option value="CCP">CCP</option>
                   <option value="BARIDIMOB">BaridiMob</option>
                   <option value="RIP">RIP</option>
                   <option value="REDOTPAY">RedotPay</option>
                 </select>
               </label>
+
+              {payAcc && payAcc.accounts[method] ? (
+                <div className="payto">
+                  <span className="payto-h">{lang === "ar" ? "حوّل المبلغ إلى حساب Dizy الرسمي:" : "Versez le montant sur le compte officiel Dizy :"}</span>
+                  <div className="payto-row">
+                    <code dir="ltr">{payAcc.accounts[method].number}</code>
+                    <button type="button" className="btn o s" onClick={async () => { try { await navigator.clipboard.writeText(payAcc.accounts[method].number); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch {} }}>
+                      {copied ? (lang === "ar" ? "نُسخ ✓" : "Copié ✓") : (lang === "ar" ? "نسخ" : "Copier")}
+                    </button>
+                  </div>
+                  {payAcc.accounts[method].holder ? <span className="payto-ho">{lang === "ar" ? "صاحب الحساب: " : "Titulaire : "}{payAcc.accounts[method].holder}</span> : null}
+                  <span className="payto-warn">{lang === "ar" ? "حوّل المبلغ بالضبط إلى هذا الرقم فقط، ثم أرفق الوصل (صورة أو PDF). لا تحوّل لأي رقم آخر." : "Versez le montant exact à ce numéro uniquement, puis joignez le reçu (image ou PDF). Ne versez à aucun autre numéro."}</span>
+                  {payAcc.note ? <span className="payto-note">{payAcc.note}</span> : null}
+                </div>
+              ) : payAcc ? (
+                <p className="err" style={{ margin: 0 }}>{lang === "ar" ? "طريقة الدفع هذه غير متاحة حاليًا — اختر طريقة أخرى." : "Cette méthode n'est pas disponible pour l'instant — choisissez-en une autre."}</p>
+              ) : null}
+
               <label>{lang === "ar" ? "مرجع الدفع" : "Référence du paiement"}<input name="ref" required /></label>
-              <label>{lang === "ar" ? "صورة وصل الدفع" : "Image du reçu de paiement"}
-                <input name="receipt" type="file" accept="image/*" required />
+              <label>{lang === "ar" ? "وصل الدفع (صورة أو PDF)" : "Reçu de paiement (image ou PDF)"}
+                <input name="receipt" type="file" accept="image/*,application/pdf" required />
               </label>
               <span className="k" style={{ fontSize: 13 }}>{lang === "ar" ? "ترفق الصورة مع طلبك لتتحقق منها الإدارة قبل التأكيد." : "Jointe à votre commande pour vérification par l'administration avant confirmation."}</span>
               <div className="row" style={{ justifyContent: "flex-start", gap: 8 }}>

@@ -88,6 +88,14 @@ export default function Dashboard() {
   const [exp, setExp] = useState(0);
   const [rnp, setRnp] = useState(false);
   const [store, setStore] = useState({ name: "", user: "", desc: "", m: 0, acct: "", logo: "", banner: "" });
+  const [payAcc, setPayAcc] = useState<{ accounts: Record<string, { number: string; holder: string }>; note: string } | null>(null);
+  const [subMethod, setSubMethod] = useState("RIP");
+  const [subCopied, setSubCopied] = useState(false);
+  useEffect(() => {
+    let on = true;
+    fetch("/api/payment-accounts").then((r) => (r.ok ? r.json() : null)).then((d) => { if (on && d && d.accounts) setPayAcc(d); }).catch(() => {});
+    return () => { on = false; };
+  }, []);
   const [copied, setCopied] = useState(false);
   const [verif, setVerif] = useState<{ verified: boolean; status: string }>({ verified: false, status: "NONE" });
   const loadVerif = () => fetch("/api/seller/verification").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setVerif({ verified: d.verified, status: d.status }); }).catch(() => {});
@@ -720,8 +728,9 @@ export default function Dashboard() {
                 {store.banner ? <img src={store.banner} alt="" style={{ width: "100%", maxHeight: 120, borderRadius: 12, objectFit: "cover", border: "1px solid var(--bd)", marginBottom: 8, display: "block" }} /> : null}
                 <input name="banner" type="file" accept="image/*" />
               </div>
-              <label>{t.sMethod}<select name="m" defaultValue={store.m}>{t.methods.map((m, i) => <option key={i} value={i}>{m}</option>)}</select></label>
-              <label>{t.sAcct}<input name="acct" inputMode="numeric" dir="ltr" defaultValue={store.acct} /><small>{t.sAcctH}</small></label>
+              <p className="note full" style={{ margin: 0 }}>{lang === "ar"
+                ? "ملاحظة: يدفع المشترون إلى حساب Dizy الرسمي، ثم تستلم أرباحك بطلب سحب من تبويب «المحفظة» حيث تُدخل رقم حسابك وقتها."
+                : "Note : les acheteurs paient le compte officiel Dizy ; vous récupérez vos gains via une demande de retrait (onglet « Portefeuille »), où vous saisissez votre compte à ce moment-là."}</p>
               <div className="full"><button className="btn" type="submit" disabled={saving}>{saving ? (lang === "ar" ? "جارٍ الحفظ…" : "Enregistrement…") : t.save}</button></div>
             </form>
             <div className="col" style={{ gap: 16 }}>
@@ -741,12 +750,43 @@ export default function Dashboard() {
         <span className="k">{t.free}</span>
       </div>
     );
-    const payPanel = (
+    const storeReady = Boolean(store.logo) && Boolean(store.desc.trim());
+    const acc = payAcc?.accounts?.[subMethod];
+    const payPanel = storeReady ? (
       <div className="card" style={{ gap: 10, background: "var(--bg)" }}>
         <div className="row"><b>{t.payTitle}</b><span className="chip">4000 {cur}</span></div>
         <span className="k">{t.payHint}</span>
-        {t.payRows.map((r, i) => <div className="row" key={i} style={{ borderTop: "1px solid var(--bd)", paddingTop: 8 }}><span className="k">{r[0]}</span><b dir="ltr" style={{ fontSize: 13 }}>{r[1]}</b></div>)}
+        {!payAcc ? (
+          <span className="k">…</span>
+        ) : acc ? (
+          <div className="payto">
+            <span className="payto-h">{lang === "ar" ? "حوّل مبلغ الاشتراك إلى حساب Dizy الرسمي:" : "Versez l'abonnement sur le compte officiel Dizy :"}</span>
+            <div className="payto-row">
+              <code dir="ltr">{acc.number}</code>
+              <button type="button" className="btn o s" onClick={async () => { try { await navigator.clipboard.writeText(acc.number); setSubCopied(true); setTimeout(() => setSubCopied(false), 1800); } catch {} }}>
+                {subCopied ? (lang === "ar" ? "نُسخ ✓" : "Copié ✓") : (lang === "ar" ? "نسخ" : "Copier")}
+              </button>
+            </div>
+            {acc.holder ? <span className="payto-ho">{lang === "ar" ? "صاحب الحساب: " : "Titulaire : "}{acc.holder}</span> : null}
+            <span className="payto-warn">{lang === "ar" ? "حوّل المبلغ بالضبط إلى هذا الرقم فقط، ثم أرفق الوصل." : "Versez le montant exact à ce numéro uniquement, puis joignez le reçu."}</span>
+            {payAcc.note ? <span className="payto-note">{payAcc.note}</span> : null}
+          </div>
+        ) : (
+          <p className="err" style={{ margin: 0 }}>{lang === "ar" ? "طريقة الدفع هذه غير متاحة حاليًا — اختر أخرى." : "Cette méthode n'est pas disponible — choisissez-en une autre."}</p>
+        )}
         <span className="note">{t.payNote}</span>
+      </div>
+    ) : (
+      <div className="card gatecard" style={{ gap: 12 }}>
+        <b>{lang === "ar" ? "أكمل متجرك ليظهر حساب الدفع" : "Complétez votre boutique pour voir le compte de paiement"}</b>
+        <span className="note">{lang === "ar"
+          ? "نشارك حساب الدفع فقط مع البائعين الذين جهّزوا متجرهم — حمايةً للمنصّة من الطلبات غير الحقيقية. أكمل متجرك ليظهر الحساب فورًا."
+          : "Nous partageons le compte de paiement uniquement avec les vendeurs qui ont préparé leur boutique — pour protéger la plateforme des demandes non sérieuses. Complétez votre boutique pour l'afficher aussitôt."}</span>
+        <ul className="gatechk">
+          <li className={store.logo ? "ok" : "no"}>{store.logo ? "✓" : "✗"} {lang === "ar" ? "شعار المتجر" : "Logo de la boutique"}</li>
+          <li className={store.desc.trim() ? "ok" : "no"}>{store.desc.trim() ? "✓" : "✗"} {lang === "ar" ? "وصف المتجر" : "Description de la boutique"}</li>
+        </ul>
+        <button className="btn" type="button" onClick={() => setPage("store")} style={{ alignSelf: "flex-start" }}>{lang === "ar" ? "أكمل متجري" : "Compléter ma boutique"}</button>
       </div>
     );
     const ren = live;
@@ -758,29 +798,42 @@ export default function Dashboard() {
     return <><Head title={ren ? t.renewTitle : t.activate} sub={ren ? t.exp + " " + fdate(exp) : undefined} />
       <div className="two">
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>{info}{payPanel}</div>
+        {storeReady ? (
         <form className="card" style={{ display: "flex", flexDirection: "column", gap: 16 }} onSubmit={async (e) => {
           e.preventDefault();
-          const f = new FormData(e.currentTarget);
+          const formEl = e.currentTarget;
+          const f = new FormData(formEl);
           const method = String(f.get("method") || "");
           const reference = String(f.get("r") || "").trim();
+          let receiptPath: string | null = null;
+          const file = (formEl.elements.namedItem("receipt") as HTMLInputElement | null)?.files?.[0];
+          if (file) {
+            const up = new FormData();
+            up.append("file", file); up.append("kind", "receipt");
+            const ur = await fetch("/api/upload", { method: "POST", body: up });
+            const ud = await ur.json().catch(() => null);
+            if (ur.ok && ud?.path) receiptPath = ud.path;
+            else { flash(ud?.message || ud?.error || (lang === "ar" ? "فشل رفع الوصل" : "Échec du reçu")); return; }
+          }
           const res = await fetch("/api/subscription", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ method, reference }),
+            body: JSON.stringify({ method, reference, receiptPath }),
           });
           const d = await res.json().catch(() => null);
           if (res.ok) { setSub("pending"); flash(t.sentReceipt); setPage("overview"); }
           else { flash(d?.message || d?.error || "Erreur"); }
         }}>
           <label>{lang === "ar" ? "طريقة الدفع" : "Méthode de paiement"}
-            <select name="method" required defaultValue="RIP">
+            <select name="method" required value={subMethod} onChange={(e) => setSubMethod(e.target.value)}>
               {SUBMETHODS.map((m) => <option key={m.v} value={m.v}>{lang === "ar" ? m.ar : m.fr}</option>)}
             </select>
           </label>
           <label>{t.ref}<input name="r" required /></label>
-          <label>{t.receipt}<input type="file" accept="image/*" /></label>
+          <label>{t.receipt}<input name="receipt" type="file" accept="image/*,application/pdf" /></label>
           <button className="btn" type="submit">{t.payBtn}</button>
         </form>
+        ) : null}
       </div></>;
   }
 
@@ -789,13 +842,12 @@ export default function Dashboard() {
       <aside className="sb">
         <Link className="brand" href="/" style={{ padding: "0 6px" }}><Logo /><span><b>Dizy<em>.</em></b></span></Link>
         {me ? (
-          <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px", border: "1px solid var(--bd)", borderRadius: 12 }}>
+          <div className="sb-me" style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px", border: "1px solid var(--bd)", borderRadius: 12 }}>
             <span style={{ width: 34, height: 34, flex: "none", borderRadius: "50%", background: "var(--tint)", color: "var(--pk)", display: "grid", placeItems: "center", fontWeight: 700 }}>{(me.fullName || me.email)[0]?.toUpperCase()}</span>
             <span style={{ minWidth: 0, flex: 1 }}>
               <b style={{ fontSize: 13, display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{me.fullName || me.email.split("@")[0]}</b>
               <span className="k" dir="ltr" style={{ fontSize: 11, display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{me.email}</span>
             </span>
-            <NotifBell />
           </div>
         ) : null}
         <nav>
@@ -819,6 +871,7 @@ export default function Dashboard() {
                 <b style={{ fontSize: 13 }}>{me.fullName || me.email.split("@")[0]}</b>
               </span>
             ) : null}
+            <NotifBell />
             <div className="seg" role="group" aria-label="Langue / اللغة">
               <button aria-pressed={lang === "fr"} onClick={() => setLang("fr")}>FR</button>
               <button aria-pressed={lang === "ar"} onClick={() => setLang("ar")}>AR</button>

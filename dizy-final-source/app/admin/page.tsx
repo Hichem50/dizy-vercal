@@ -26,6 +26,8 @@ const A = {
     none: "Rien en attente pour le moment.", settings: "Comptes de réception et prix",
     priceLbl: "Prix de l'abonnement annuel (DZD)", save: "Enregistrer", saved: "Réglages enregistrés.",
     accounts: "Comptes de réception (RIP / CCP / RedotPay)", site: "Voir le site",
+    accHint: "Ces comptes s'affichent à l'acheteur sur la page produit. Vérifiez chaque chiffre.",
+    accNumber: "Numéro du compte", accHolder: "Nom du titulaire", accNote: "Note / instructions pour l'acheteur (optionnel)",
     cProd: "Produit", cStore: "Boutique", cPrice: "Prix",
     approve: "Approuver", reject: "Refuser", approved: "Produit publié.", rejected: "Produit refusé.",
     cMethod: "Méthode", cRef: "Référence", cAmount: "Montant",
@@ -60,6 +62,8 @@ const A = {
     none: "لا شيء قيد الانتظار حاليًا.", settings: "حسابات الاستلام والسعر",
     priceLbl: "سعر الاشتراك السنوي (د.ج)", save: "حفظ", saved: "تم حفظ الإعدادات.",
     accounts: "حسابات الاستلام (RIP / CCP / RedotPay)", site: "عرض الموقع",
+    accHint: "تظهر هذه الحسابات للمشتري في صفحة المنتج. تحقّق من كل رقم جيدًا.",
+    accNumber: "رقم الحساب", accHolder: "اسم صاحب الحساب", accNote: "ملاحظة / تعليمات للمشتري (اختياري)",
     cProd: "المنتج", cStore: "المتجر", cPrice: "السعر",
     approve: "موافقة ونشر", reject: "رفض", approved: "تم نشر المنتج.", rejected: "تم رفض المنتج.",
     cMethod: "الطريقة", cRef: "المرجع", cAmount: "المبلغ",
@@ -78,7 +82,7 @@ const A = {
 };
 
 type P = { id: string; title: string; price: number; storeName: string | null };
-type Pay = { id: string; method: string; reference: string; amount: number; storeName: string | null };
+type Pay = { id: string; method: string; reference: string; amount: number; storeName: string | null; receiptUrl?: string | null };
 type Ord = { id: string; title: string | null; buyerEmail: string | null; method: string; reference: string; amount: number; receiptUrl: string | null };
 type Usr = { id: string; email: string; fullName: string | null; role: string; status: string; createdAt: string };
 type Pou = { id: string; amount: number; method: string; accountInfo: string; status: string; reference: string | null; storeName: string | null };
@@ -113,6 +117,8 @@ export default function Admin() {
   const [pouStatus, setPouStatus] = useState<"idle" | "loading" | "ok">("idle");
   const [strs, setStrs] = useState<Str[]>([]);
   const [strStatus, setStrStatus] = useState<"idle" | "loading" | "ok">("idle");
+  const [setg, setSetg] = useState<{ accounts: Record<string, { number: string; holder: string }>; note: string; subscriptionPrice: number } | null>(null);
+  const [savingSetg, setSavingSetg] = useState(false);
   const flash = (m: string) => { setToast(m); setTimeout(() => setToast(""), 2400); };
   const I = (k: string) => <svg className="i" viewBox="0 0 24 24"><path d={IC[k]} /></svg>;
 
@@ -203,6 +209,7 @@ export default function Admin() {
   useEffect(() => { if (authed && tab === 3) loadPayouts(); }, [authed, tab, loadPayouts]);
   useEffect(() => { if (authed && tab === 4) loadOrders(); }, [authed, tab, loadOrders]);
   useEffect(() => { if (authed && tab === 5) loadUsers(); }, [authed, tab, loadUsers]);
+  useEffect(() => { if (authed && tab === 6 && !setg) fetch("/api/admin/settings").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && d.accounts) setSetg(d); }).catch(() => {}); }, [authed, tab, setg]);
 
   async function login(e: React.FormEvent) {
     e.preventDefault();
@@ -374,13 +381,14 @@ export default function Admin() {
     return (
       <div className="card">
         <div className="tw"><table>
-          <thead><tr><th>{t.cStore}</th><th>{t.cMethod}</th><th>{t.cRef}</th><th>{t.cAmount}</th><th></th></tr></thead>
+          <thead><tr><th>{t.cStore}</th><th>{t.cMethod}</th><th>{t.cRef}</th><th>{t.cReceipt}</th><th>{t.cAmount}</th><th></th></tr></thead>
           <tbody>
             {pays.map((p) => (
               <tr key={p.id}>
                 <td>{p.storeName ?? "—"}</td>
                 <td>{p.method}</td>
                 <td dir="ltr">{p.reference}</td>
+                <td>{p.receiptUrl ? <a className="btn o s" href={p.receiptUrl} target="_blank" rel="noopener noreferrer">{t.viewDoc}</a> : <span className="k">—</span>}</td>
                 <td className="n">{money(p.amount)}</td>
                 <td className="n">
                   <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
@@ -611,12 +619,40 @@ export default function Admin() {
       {tab === 4 && <OrdersTab />}
       {tab === 5 && <UsersTab />}
       {tab === 6 && (
-        <form className="card col" style={{ maxWidth: 640 }} onSubmit={(e) => { e.preventDefault(); flash(t.saved); }}>
-          <h2 style={{ fontSize: 17 }}>{t.settings}</h2>
-          <label>{t.priceLbl}<input name="price" type="number" defaultValue={4000} inputMode="numeric" /></label>
-          <label>{t.accounts}<textarea name="acc" placeholder="RIP: …&#10;CCP: …&#10;RedotPay: …" style={{ minHeight: 100 }} /></label>
-          <button className="btn" type="submit" style={{ justifySelf: "start" }}>{t.save}</button>
-        </form>
+        setg === null ? (
+          <div className="card"><div className="empty">{I("clock")}<b>{t.loading}</b></div></div>
+        ) : (
+          <form className="card col" style={{ maxWidth: 640 }} onSubmit={async (e) => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget);
+            const meth = ["CCP", "BARIDIMOB", "RIP", "REDOTPAY"] as const;
+            const accounts: Record<string, { number: string; holder: string }> = {};
+            for (const k of meth) accounts[k] = { number: String(f.get(k + "_n") || ""), holder: String(f.get(k + "_h") || "") };
+            const note = String(f.get("note") || "");
+            const subscriptionPrice = Number(f.get("price") || 4000);
+            setSavingSetg(true);
+            try {
+              const res = await fetch("/api/admin/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accounts, note, subscriptionPrice }) });
+              const d = await res.json().catch(() => null);
+              if (res.ok && d) { setSetg({ accounts: d.accounts, note: d.note ?? "", subscriptionPrice: d.subscriptionPrice ?? subscriptionPrice }); flash(t.saved); }
+              else flash(d?.message || d?.error || "Erreur");
+            } finally { setSavingSetg(false); }
+          }}>
+            <h2 style={{ fontSize: 17 }}>{t.settings}</h2>
+            <label>{t.priceLbl}<input name="price" type="number" defaultValue={setg.subscriptionPrice} inputMode="numeric" /></label>
+            <h3 style={{ fontSize: 15, margin: "4px 0 0" }}>{t.accounts}</h3>
+            <p className="note" style={{ margin: 0 }}>{t.accHint}</p>
+            {([["CCP", "CCP"], ["BARIDIMOB", "BaridiMob"], ["RIP", "RIP"], ["REDOTPAY", "RedotPay"]] as const).map(([key, label]) => (
+              <div key={key} className="card" style={{ gap: 10, padding: 14 }}>
+                <b style={{ fontSize: 14 }}>{label}</b>
+                <label>{t.accNumber}<input name={key + "_n"} dir="ltr" defaultValue={setg.accounts?.[key]?.number || ""} /></label>
+                <label>{t.accHolder}<input name={key + "_h"} defaultValue={setg.accounts?.[key]?.holder || ""} /></label>
+              </div>
+            ))}
+            <label>{t.accNote}<textarea name="note" defaultValue={setg.note || ""} style={{ minHeight: 70 }} /></label>
+            <button className="btn" type="submit" disabled={savingSetg} style={{ justifySelf: "start" }}>{savingSetg ? "…" : t.save}</button>
+          </form>
+        )
       )}
       {tab === 7 && <SupportTab />}
       {toast ? <div id="toast" className="on">{toast}</div> : null}

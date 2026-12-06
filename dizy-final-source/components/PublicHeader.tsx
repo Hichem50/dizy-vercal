@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useLang } from "@/components/LangProvider";
-import { useCart } from "@/components/CartProvider";
 import { Logo } from "@/components/Logo";
 import { NotifBell } from "@/components/NotifBell";
 import { IC } from "@/lib/icons";
@@ -13,7 +12,6 @@ type Me = { fullName: string | null; email: string; role: string };
 
 export function PublicHeader() {
   const { lang, setLang, t } = useLang();
-  const { items } = useCart();
   const path = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -67,11 +65,6 @@ export function PublicHeader() {
             <button aria-pressed={lang === "fr"} onClick={() => setLang("fr")}>FR</button>
             <button aria-pressed={lang === "ar"} onClick={() => setLang("ar")}>AR</button>
           </div>
-          <Link className="lk" href="/checkout">
-            <svg className="i" viewBox="0 0 24 24"><path d="M3 4h2l2.5 11h10L20 8H6M9 20h.01M17 20h.01" /></svg>
-            {t.cart}{items.length > 0 ? <span className="badge">{items.length}</span> : null}
-          </Link>
-
           {!ready ? null : me ? (
             <>
               <NotifBell />

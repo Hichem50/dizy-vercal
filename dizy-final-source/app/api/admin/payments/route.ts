@@ -17,15 +17,23 @@ export async function GET() {
     const db = createAdminClient();
     const { data, error } = await db
       .from("subscription_payments")
-      .select("id,method,reference,status,created_at,subscriptions(amount,stores(name))")
+      .select("id,method,reference,status,receipt_url,created_at,subscriptions(amount,stores(name))")
       .eq("status", "PENDING")
       .order("created_at", { ascending: true });
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-    const payments = (data ?? []).map((p: any) => {
+    const payments = await Promise.all((data ?? []).map(async (p: any) => {
       const sub = Array.isArray(p.subscriptions) ? p.subscriptions[0] : p.subscriptions;
       const store = sub ? (Array.isArray(sub.stores) ? sub.stores[0] : sub.stores) : null;
-      return { id: p.id, method: p.method, reference: p.reference, amount: sub?.amount ?? 4000, storeName: store?.name ?? null };
-    });
+      let receiptUrl: string | null = null;
+      if (p.receipt_url) {
+        if (/^https?:\/\//i.test(p.receipt_url)) receiptUrl = p.receipt_url;
+        else {
+          const { data: signed } = await db.storage.from("product-files").createSignedUrl(p.receipt_url, 300);
+          receiptUrl = signed?.signedUrl ?? null;
+        }
+      }
+      return { id: p.id, method: p.method, reference: p.reference, amount: sub?.amount ?? 4000, storeName: store?.name ?? null, receiptUrl };
+    }));
     return NextResponse.json({ payments });
   } catch (err) {
     return serverError(err);
