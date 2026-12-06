@@ -6,6 +6,7 @@ import { useLang } from "@/components/LangProvider";
 import { Cover } from "@/components/Cover";
 import { ProductCard, type CardProduct } from "@/components/ProductCard";
 import { CATS } from "@/lib/data";
+import { SkeletonGrid } from "@/components/Skeleton";
 
 function catIndexOf(key: string | null) {
   const i = CATS.findIndex((c) => c.key === key);
@@ -61,7 +62,7 @@ export default function ShopPage() {
     return () => { on = false; };
   }, []);
 
-  if (loading) return <p className="note">…</p>;
+  if (loading) return <SkeletonGrid cards={8} />;
 
   const title = head
     ? head.name

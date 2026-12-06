@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLang } from "@/components/LangProvider";
+import { SkeletonList } from "@/components/Skeleton";
 
 type Msg = { id: string; body: string; fromAdmin: boolean; createdAt: string };
 
@@ -20,7 +21,7 @@ export default function SupportPage() {
 
   useEffect(() => { load(); }, []);
 
-  if (state === "loading") return <p className="note">…</p>;
+  if (state === "loading") return <SkeletonList rows={4} />;
   if (state === "auth")
     return <div className="empty"><b>{ar ? "سجّل الدخول للتواصل مع الدعم" : "Connectez-vous pour contacter le support"}</b><Link className="btn" href="/login">{ar ? "تسجيل الدخول" : "Se connecter"}</Link></div>;
 

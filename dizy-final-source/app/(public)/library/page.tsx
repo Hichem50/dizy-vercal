@@ -15,13 +15,15 @@ export default function LibraryPage() {
   const [msg, setMsg] = useState("");
 
   useEffect(() => {
-    fetch("/api/me")
-      .then((r) => (r.ok ? r.json() : { user: null }))
-      .then((d) => {
-        setUser(d.user);
-        if (d.user) return fetch("/api/orders?mine=1").then((r) => r.json()).then((o) => setOrders(o.orders ?? []));
+    // Les deux requêtes partent en parallèle (au lieu de l'une après l'autre) pour réduire l'attente.
+    Promise.all([
+      fetch("/api/me").then((r) => (r.ok ? r.json() : { user: null })).catch(() => ({ user: null })),
+      fetch("/api/orders?mine=1").then((r) => (r.ok ? r.json() : { orders: [] })).catch(() => ({ orders: [] })),
+    ])
+      .then(([me, o]) => {
+        setUser(me.user);
+        if (me.user) setOrders(o.orders ?? []);
       })
-      .catch(() => setUser(null))
       .finally(() => setChecked(true));
   }, []);
 
@@ -46,7 +48,22 @@ export default function LibraryPage() {
       : s === "REFUNDED" ? (lang === "ar" ? "ملغى" : "Annulé")
         : (lang === "ar" ? "في انتظار تأكيد الإدارة" : "En attente de confirmation");
 
-  if (!checked) return <p className="note">…</p>;
+  if (!checked)
+    return (
+      <>
+        <div className="sk sk-l" style={{ width: 170, height: 26, marginBottom: 12 }} />
+        <div className="sk sk-l" style={{ width: 280 }} />
+        <div className="card" style={{ marginTop: 14 }}>
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderTop: i ? "1px solid var(--bd)" : "none" }}>
+              <div className="sk sk-l" style={{ flex: 1, height: 14 }} />
+              <div className="sk sk-l" style={{ width: 70, height: 14 }} />
+              <div className="sk" style={{ width: 90, height: 24, borderRadius: 999 }} />
+            </div>
+          ))}
+        </div>
+      </>
+    );
 
   if (!user)
     return (

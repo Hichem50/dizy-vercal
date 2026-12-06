@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLang } from "@/components/LangProvider";
+import { SkeletonForm } from "@/components/Skeleton";
 
 export default function AccountPage() {
   const { lang } = useLang();
@@ -68,7 +69,7 @@ export default function AccountPage() {
     } finally { setPwSaving(false); }
   }
 
-  if (state === "loading") return <p className="note">…</p>;
+  if (state === "loading") return <div className="two"><SkeletonForm fields={3} /><SkeletonForm fields={3} /></div>;
   if (state === "auth")
     return (
       <div className="empty">

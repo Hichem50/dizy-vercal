@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLang } from "@/components/LangProvider";
 import { notifLabel } from "@/lib/notif-labels";
+import { SkeletonList } from "@/components/Skeleton";
 
 type Notif = { id: string; type: string; body: string; read: boolean; createdAt: string };
 
@@ -27,7 +28,7 @@ export default function NotificationsPage() {
     return () => { on = false; };
   }, []);
 
-  if (state === "loading") return <p className="note">…</p>;
+  if (state === "loading") return <SkeletonList rows={5} />;
   if (state === "auth")
     return <div className="empty"><b>{lang === "ar" ? "سجّل الدخول لرؤية إشعاراتك" : "Connectez-vous pour voir vos notifications"}</b><Link className="btn" href="/login">{lang === "ar" ? "تسجيل الدخول" : "Se connecter"}</Link></div>;
 

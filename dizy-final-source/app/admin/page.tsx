@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useLang } from "@/components/LangProvider";
 import { Logo } from "@/components/Logo";
 import { IC } from "@/lib/icons";
+import { SkeletonList } from "@/components/Skeleton";
 
 const A = {
   fr: {
@@ -349,7 +350,7 @@ export default function Admin() {
   const empty = (h: string) => <div className="card"><div className="empty">{I("check")}<b>{h}</b><span>{t.none}</span></div></div>;
 
   function ProductsTab() {
-    if (listStatus === "loading") return <div className="card"><div className="empty">{I("clock")}<b>{t.loading}</b></div></div>;
+    if (listStatus === "loading") return <SkeletonList rows={5} />;
     if (pend.length === 0) return empty(t.pendingProducts);
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -392,7 +393,7 @@ export default function Admin() {
   }
 
   function PaymentsTab() {
-    if (payStatus === "loading") return <div className="card"><div className="empty">{I("clock")}<b>{t.loading}</b></div></div>;
+    if (payStatus === "loading") return <SkeletonList rows={5} />;
     if (pays.length === 0) return empty(t.pendingPay);
     return (
       <div className="card">
@@ -421,7 +422,7 @@ export default function Admin() {
   }
 
   function OrdersTab() {
-    if (ordStatus === "loading") return <div className="card"><div className="empty">{I("clock")}<b>{t.loading}</b></div></div>;
+    if (ordStatus === "loading") return <SkeletonList rows={5} />;
     const paidBlock = paidOrds.length > 0 ? (
       <div className="card">
         <h2 style={{ fontSize: 16 }}>{t.paidOrders}</h2>
@@ -472,7 +473,7 @@ export default function Admin() {
   }
 
   function UsersTab() {
-    if (usrStatus === "loading") return <div className="card"><div className="empty">{I("clock")}<b>{t.loading}</b></div></div>;
+    if (usrStatus === "loading") return <SkeletonList rows={5} />;
     if (usrs.length === 0) return <div className="card"><div className="empty">{I("user")}<b>{t.usersTitle}</b><span>{t.usersEmpty}</span></div></div>;
     const roleLabel = (r: string) => (r === "SELLER" ? t.roleSeller : r === "ADMIN" ? t.roleAdmin : t.roleBuyer);
     const fmt = (d: string) => { try { return new Date(d).toLocaleDateString(lang === "ar" ? "ar-DZ-u-nu-latn" : "fr-FR", { day: "numeric", month: "short", year: "numeric" }); } catch { return "—"; } };
@@ -508,7 +509,7 @@ export default function Admin() {
   }
 
   function PayoutsTab() {
-    if (pouStatus === "loading") return <div className="card"><div className="empty">{I("clock")}<b>{t.loading}</b></div></div>;
+    if (pouStatus === "loading") return <SkeletonList rows={5} />;
     if (pous.length === 0) return <div className="card"><div className="empty">{I("wallet")}<b>{t.pendingPayouts}</b><span>{t.noPayouts}</span></div></div>;
     return (
       <div className="card">
@@ -536,7 +537,7 @@ export default function Admin() {
   }
 
   function StoresTab() {
-    if (strStatus === "loading") return <div className="card"><div className="empty">{I("clock")}<b>{t.loading}</b></div></div>;
+    if (strStatus === "loading") return <SkeletonList rows={5} />;
     if (strs.length === 0) return <div className="card"><div className="empty">{I("store")}<b>{t.pendingStores}</b><span>{t.noStores}</span></div></div>;
     const badge = (s: string) => s === "ACTIVE" ? "ok" : s === "SUSPENDED" ? "er" : "wa";
     return (
@@ -571,7 +572,7 @@ export default function Admin() {
   }
 
   function SupportTab() {
-    if (supStatus === "loading") return <div className="card"><div className="empty">{I("clock")}<b>{t.loading}</b></div></div>;
+    if (supStatus === "loading") return <SkeletonList rows={5} />;
     if (threads.length === 0) return <div className="card"><div className="empty">{I("chat")}<b>{t.supportTitle}</b><span>{t.supportEmpty}</span></div></div>;
     return (
       <div className="col" style={{ gap: 12 }}>
@@ -636,7 +637,7 @@ export default function Admin() {
       {tab === 5 && <UsersTab />}
       {tab === 6 && (
         setg === null ? (
-          <div className="card"><div className="empty">{I("clock")}<b>{t.loading}</b></div></div>
+          <SkeletonList rows={5} />
         ) : (
           <form className="card col" style={{ maxWidth: 640 }} onSubmit={async (e) => {
             e.preventDefault();

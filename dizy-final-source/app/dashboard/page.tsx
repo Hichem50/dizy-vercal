@@ -8,6 +8,7 @@ import { DASH } from "@/lib/i18n/dash";
 import { Logo } from "@/components/Logo";
 import { NotifBell } from "@/components/NotifBell";
 import { MarkdownField } from "@/components/MarkdownField";
+import { SkeletonList } from "@/components/Skeleton";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { IC } from "@/lib/icons";
 import { CATS } from "@/lib/data";
@@ -357,7 +358,7 @@ export default function Dashboard() {
 
   function content() {
     if (page === "activate") return <Activate />;
-    if (LOCK.includes(page) && !subLoaded) return <div className="card"><div className="empty">{I("clock")}<b>…</b></div></div>;
+    if (LOCK.includes(page) && !subLoaded) return <SkeletonList rows={5} />;
     if (LOCK.includes(page) && !live) return <Paywall />;
     switch (page) {
       case "overview":

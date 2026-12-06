@@ -6,6 +6,7 @@ import { useLang } from "@/components/LangProvider";
 import { ProductCard, type CardProduct } from "@/components/ProductCard";
 import { CATS, PRODUCTS } from "@/lib/data";
 import { IC } from "@/lib/icons";
+import { SkeletonGrid } from "@/components/Skeleton";
 
 function catIndexOf(key: string | null) {
   const i = CATS.findIndex((c) => c.key === key);
@@ -105,7 +106,7 @@ function CatalogueInner() {
 
 export default function CataloguePage() {
   return (
-    <Suspense fallback={<p className="note">…</p>}>
+    <Suspense fallback={<SkeletonGrid cards={8} />}>
       <CatalogueInner />
     </Suspense>
   );
