@@ -4,7 +4,8 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLang } from "@/components/LangProvider";
-import { HeroArt } from "@/components/Hero";
+import { Dizo, DizoDefs } from "@/components/Dizo";
+import { HowToUse } from "@/components/HowToUse";
 import { ProductCard } from "@/components/ProductCard";
 import { PaymentBadges } from "@/components/PaymentBadges";
 import { CATS, PRODUCTS } from "@/lib/data";
@@ -38,8 +39,13 @@ export default function Home() {
     router.push("/catalogue" + (qs ? "?" + qs : ""));
   }
 
+  const marq = lang === "ar"
+    ? "قوالب ✦ كتب رقمية ✦ أيقونات ✦ دورات ✦ تصاميم ✦ حسابات ✦ بطاقات هدايا ✦ أكواد ✦ موسيقى ✦ "
+    : "Templates ✦ E-books ✦ Icônes ✦ Cours ✦ Designs ✦ Comptes ✦ Cartes cadeaux ✦ Code ✦ Musique ✦ ";
+
   return (
     <>
+      <DizoDefs />
       <section className="hero">
         <div className="txt">
           <h1>{t.heroH}</h1>
@@ -62,8 +68,10 @@ export default function Home() {
           </ul>
           <PaymentBadges />
         </div>
-        <HeroArt />
+        <div className="hero-dizo"><Dizo /></div>
       </section>
+
+      <div className="marq" aria-hidden="true"><div><span>{marq}</span><span>{marq}</span></div></div>
 
       {stats && (stats.products > 0 || stats.verifiedSellers > 0) ? (
         <section className="statband" aria-label={lang === "ar" ? "أرقام المنصة" : "Chiffres de la plateforme"}>
@@ -85,6 +93,8 @@ export default function Home() {
           </div>
         </section>
       ) : null}
+
+      <HowToUse lang={lang} />
 
       <section>
         <div className="sec-h"><h2>{t.cats}</h2></div>
@@ -113,16 +123,28 @@ export default function Home() {
         <p className="note" style={{ marginTop: 10 }}>{t.sample}</p>
       </section>
 
-      <section>
-        <div className="sec-h"><h2>{t.how}</h2></div>
-        <div className="g4">
-          {t.hw.map((s, i) => (
-            <div className="card" key={i}>
-              <span className="chip">{i + 1}</span>
-              <h3>{s[0]}</h3>
-              <span className="k">{s[1]}</span>
-            </div>
-          ))}
+      <section className="band sell">
+        <h2>{lang === "ar" ? "هل لديك موهبة؟ حوّلها إلى دخل." : "Un talent ? Transformez-le en revenu."}</h2>
+        <p>{lang === "ar"
+          ? "افتح متجرك في دقائق، وأضف منتجاتك، وابدأ البيع لجمهور أوسع. تبقى أرباحك محفوظة في المنصّة إلى أن تسحبها — بأمان تامّ."
+          : "Ouvrez votre boutique en quelques minutes, ajoutez vos produits et vendez plus large. Vos gains restent protégés jusqu'au retrait."}</p>
+        <div className="feat">
+          <span className="chip">{lang === "ar" ? "بدون عمولة على المبيعات" : "Sans commission"}</span>
+          <span className="chip">{lang === "ar" ? "متجر موثّق" : "Boutique vérifiée"}</span>
+          <span className="chip">{lang === "ar" ? "سحب سهل للأرباح" : "Retrait facile"}</span>
+        </div>
+        <Link className="btn d" href="/register">{lang === "ar" ? "افتح متجرك الآن" : "Ouvrir ma boutique"}</Link>
+      </section>
+
+      <section className="band buy">
+        <h2>{lang === "ar" ? "هل تشتري؟ أنت في أمان." : "Vous achetez ? Vous êtes protégé."}</h2>
+        <p>{lang === "ar"
+          ? "كلّ متجر مُراجَع من ديزي، وكلّ ملفّ يصلك فورًا بعد الدفع. وإن حدث خلل، فالمنصّة وسيط بينك وبين البائع — أموالك لا تضيع."
+          : "Chaque boutique est vérifiée, chaque fichier livré immédiatement après paiement. En cas de souci, Dizy fait l'intermédiaire — votre argent est protégé."}</p>
+        <div className="feat">
+          <span className="chip">{lang === "ar" ? "حماية المشتري" : "Protection acheteur"}</span>
+          <span className="chip">{lang === "ar" ? "تسليم فوري" : "Livraison instantanée"}</span>
+          <span className="chip">{lang === "ar" ? "اسأل البائع" : "Posez vos questions"}</span>
         </div>
       </section>
 
