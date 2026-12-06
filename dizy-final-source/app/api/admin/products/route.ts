@@ -16,11 +16,32 @@ export async function GET() {
     const db = createAdminClient();
     const { data, error } = await db
       .from("products")
-      .select(PRODUCT_SELECT)
+      .select(PRODUCT_SELECT + ",file_path,store_id")
       .eq("status", "PENDING")
       .order("created_at", { ascending: true });
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-    return NextResponse.json({ products: (data ?? []).map(toApiProduct) });
+
+    // Pour chaque produit en attente : on expose le livrable (lien externe, ou lien signé
+    // temporaire vers le fichier privé) pour que l'admin vérifie que le produit est réel.
+    const products = await Promise.all((data ?? []).map(async (row: any) => {
+      const api = toApiProduct(row);
+      let fileUrl: string | null = null;
+      let fileIsExternal = false;
+      if (row.file_path) {
+        if (/^https?:\/\//i.test(row.file_path)) { fileUrl = row.file_path; fileIsExternal = true; }
+        else {
+          const { data: signed } = await db.storage.from("product-files").createSignedUrl(row.file_path, 600);
+          fileUrl = signed?.signedUrl ?? null;
+        }
+      }
+      return {
+        id: api.id, title: api.title, price: api.price, storeName: api.storeName,
+        storeId: row.store_id, catKey: api.catKey, description: api.description ?? null,
+        previewUrls: api.images ?? [], videoUrl: api.videoUrl ?? null,
+        fileUrl, fileIsExternal, hasFile: Boolean(row.file_path),
+      };
+    }));
+    return NextResponse.json({ products });
   } catch (e) {
     return serverError(e);
   }

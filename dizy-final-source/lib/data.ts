@@ -8,6 +8,19 @@ export const CATS: Cat[] = [
   { key: "ui", fr: "Kits UI", ar: "حزم واجهات", color: "#C2410C", icon: "grid" },
   { key: "audio", fr: "Audio", ar: "صوتيات", color: "#7A4CC2", icon: "note" },
   { key: "courses", fr: "Cours", ar: "دورات", color: "#B4235A", icon: "play" },
+  { key: "design", fr: "Design & graphisme", ar: "تصميم وجرافيك", color: "#E8590C", icon: "layers" },
+  { key: "photo", fr: "Photo & presets", ar: "تصوير وبريسِتات", color: "#0CA678", icon: "star" },
+  { key: "video", fr: "Vidéo & motion", ar: "فيديو وموشن", color: "#D6336C", icon: "play" },
+  { key: "marketing", fr: "Marketing & réseaux", ar: "تسويق وسوشيال", color: "#1098AD", icon: "chat" },
+  { key: "business", fr: "Business & bureautique", ar: "أعمال ومكتبيات", color: "#364FC7", icon: "box" },
+  { key: "code", fr: "Code & développement", ar: "برمجة وأكواد", color: "#212529", icon: "grid" },
+  { key: "games", fr: "Jeux & assets", ar: "ألعاب وأصولها", color: "#5F3DC4", icon: "box" },
+  { key: "models3d", fr: "3D & impression", ar: "نماذج ثلاثية الأبعاد", color: "#9C36B5", icon: "box" },
+  { key: "kids", fr: "Éducation enfants", ar: "تعليم الأطفال", color: "#F59F00", icon: "lib" },
+  { key: "islamic", fr: "Contenu islamique", ar: "محتوى إسلامي", color: "#087F5B", icon: "book" },
+  { key: "software", fr: "Logiciels & clés", ar: "برامج ومفاتيح", color: "#495057", icon: "lock" },
+  { key: "accounts", fr: "Comptes & abonnements", ar: "حسابات واشتراكات", color: "#2B8A3E", icon: "user" },
+  { key: "giftcards", fr: "Cartes cadeaux", ar: "بطاقات هدايا", color: "#E03131", icon: "wallet" },
 ];
 export type Prod = { id: string; fr: string; ar: string; cat: number; price: number; rating: number; ratingCount: number; shop: string };
 export const PRODUCTS: Prod[] = [

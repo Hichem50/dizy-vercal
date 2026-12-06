@@ -81,7 +81,7 @@ const A = {
   },
 };
 
-type P = { id: string; title: string; price: number; storeName: string | null };
+type P = { id: string; title: string; price: number; storeName: string | null; storeId?: string | null; catKey?: string | null; description?: string | null; previewUrls?: string[]; videoUrl?: string | null; fileUrl?: string | null; fileIsExternal?: boolean; hasFile?: boolean };
 type Pay = { id: string; method: string; reference: string; amount: number; storeName: string | null; receiptUrl?: string | null };
 type Ord = { id: string; title: string | null; buyerEmail: string | null; method: string; reference: string; amount: number; receiptUrl: string | null };
 type Usr = { id: string; email: string; fullName: string | null; role: string; status: string; createdAt: string };
@@ -352,25 +352,41 @@ export default function Admin() {
     if (listStatus === "loading") return <div className="card"><div className="empty">{I("clock")}<b>{t.loading}</b></div></div>;
     if (pend.length === 0) return empty(t.pendingProducts);
     return (
-      <div className="card">
-        <div className="tw"><table>
-          <thead><tr><th>{t.cProd}</th><th>{t.cStore}</th><th>{t.cPrice}</th><th></th></tr></thead>
-          <tbody>
-            {pend.map((p) => (
-              <tr key={p.id}>
-                <td>{p.title}</td>
-                <td>{p.storeName ?? "—"}</td>
-                <td className="n">{money(p.price)}</td>
-                <td className="n">
-                  <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-                    <button className="btn s" onClick={() => act(p.id, "approve")}>{t.approve}</button>
-                    <button className="btn o s" onClick={() => act(p.id, "reject")}>{t.reject}</button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table></div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        {pend.map((p) => (
+          <div key={p.id} className="card" style={{ gap: 12 }}>
+            <div>
+              <b style={{ fontSize: 16 }}>{p.title}</b>
+              <div className="k" style={{ fontSize: 13, marginTop: 2 }}>{p.storeName ?? "—"} · {money(p.price)}</div>
+            </div>
+            {p.description ? <p className="note" style={{ margin: 0, whiteSpace: "pre-wrap" }}>{p.description.slice(0, 400)}</p> : null}
+
+            {p.previewUrls && p.previewUrls.length > 0 ? (
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {p.previewUrls.slice(0, 5).map((u, i) => (
+                  <a key={i} href={u} target="_blank" rel="noopener noreferrer">
+                    <img src={u} alt="" style={{ width: 64, height: 64, objectFit: "cover", borderRadius: 8, border: "1px solid var(--bd)" }} />
+                  </a>
+                ))}
+              </div>
+            ) : null}
+
+            {/* Le livrable réel : ce que recevra l'acheteur. L'admin doit l'ouvrir pour vérifier. */}
+            {p.hasFile && p.fileUrl ? (
+              <a className="btn s" href={p.fileUrl} target="_blank" rel="noopener noreferrer" style={{ alignSelf: "flex-start" }}>
+                {I("dl")}{p.fileIsExternal ? (lang === "ar" ? "فتح رابط المنتج (تحقّق أنه يعمل)" : "Ouvrir le lien (vérifier qu'il marche)") : (lang === "ar" ? "تحميل ملف المنتج (تحقّق منه)" : "Télécharger le fichier (vérifier)")}
+              </a>
+            ) : (
+              <span className="chip wa" style={{ alignSelf: "flex-start" }}>{lang === "ar" ? "⚠ لا يوجد ملف ولا رابط — منتج غير مكتمل" : "⚠ Aucun fichier ni lien — produit incomplet"}</span>
+            )}
+
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", borderTop: "1px solid var(--bd)", paddingTop: 12 }}>
+              <button className="btn s" onClick={() => act(p.id, "approve")}>{t.approve}</button>
+              <button className="btn o s" onClick={() => act(p.id, "reject")}>{t.reject}</button>
+              {p.storeId ? <button className="btn o s" onClick={() => msgStore(p.storeId!)}>{lang === "ar" ? "مراسلة البائع" : "Message au vendeur"}</button> : null}
+            </div>
+          </div>
+        ))}
       </div>
     );
   }
