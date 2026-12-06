@@ -130,6 +130,18 @@ create table if not exists public.reviews (
   unique (product_id, buyer_id)
 );
 
+create table if not exists public.product_questions (
+  id uuid primary key default gen_random_uuid(),
+  product_id uuid not null references public.products(id) on delete cascade,
+  asker_id uuid not null references public.users(id) on delete cascade,
+  question text not null,
+  answer text,
+  status text not null default 'OPEN',
+  answered_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_pq_product on public.product_questions(product_id);
+
 create table if not exists public.notifications (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.users(id) on delete cascade,
@@ -176,6 +188,7 @@ alter table public.subscription_payments enable row level security;
 alter table public.products enable row level security;
 alter table public.orders enable row level security;
 alter table public.order_items enable row level security;
+alter table public.product_questions enable row level security;
 alter table public.download_tokens enable row level security;
 alter table public.payouts enable row level security;
 alter table public.reviews enable row level security;

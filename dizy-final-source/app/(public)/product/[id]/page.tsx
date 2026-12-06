@@ -47,10 +47,18 @@ export default function ProductPage() {
   const [revBusy, setRevBusy] = useState(false);
   const [revMsg, setRevMsg] = useState("");
 
+  type Question = { id: string; question: string; answer: string | null; status: string; askerName: string; createdAt: string };
+  const [questions, setQuestions] = useState<Question[]>([]);
+  const [qText, setQText] = useState("");
+  const [qBusy, setQBusy] = useState(false);
+  const [qMsg, setQMsg] = useState("");
+
   const loadReviews = () => fetch(`/api/reviews?productId=${id}`).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setRevs(d); }).catch(() => {});
+  const loadQuestions = () => fetch(`/api/products/${id}/questions`).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setQuestions(d.questions ?? []); }).catch(() => {});
   useEffect(() => {
     if (mock) return;
     loadReviews();
+    loadQuestions();
     // Peut-il évaluer ? (a acheté ce produit)
     fetch("/api/orders?mine=1").then((r) => (r.ok ? r.json() : null)).then((d) => {
       const bought = (d?.orders ?? []).some((o: any) => o.productId === id && o.status === "PAID");
@@ -344,6 +352,58 @@ export default function ProductPage() {
           </div>
         ) : <span className="k" style={{ display: "block", marginTop: 10 }}>{t.norev}</span>}
       </div>
+
+      {!mock ? (
+        <div className="card">
+          <h2 style={{ fontSize: 17 }}>{lang === "ar" ? "أسئلة عن المنتج" : "Questions sur le produit"}</h2>
+
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setQMsg("");
+              const text = qText.trim();
+              if (text.length < 3) return;
+              setQBusy(true);
+              try {
+                const res = await fetch(`/api/products/${id}/questions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: text }) });
+                const d = await res.json().catch(() => null);
+                if (res.status === 401) setQMsg(lang === "ar" ? "سجّل الدخول لطرح سؤال." : "Connectez-vous pour poser une question.");
+                else if (res.ok) {
+                  setQText("");
+                  setQMsg(d?.masked
+                    ? (lang === "ar" ? "نُشر سؤالك. (أُخفيت أرقام/روابط — التواصل يبقى داخل المنصّة)" : "Question publiée. (Coordonnées masquées — échanges sur la plateforme)")
+                    : (lang === "ar" ? "نُشر سؤالك ✓" : "Question publiée ✓"));
+                  loadQuestions();
+                } else setQMsg(d?.message || (lang === "ar" ? "تعذّر الإرسال." : "Échec de l'envoi."));
+              } finally { setQBusy(false); }
+            }}
+            className="col"
+            style={{ gap: 8, marginTop: 8 }}
+          >
+            <textarea value={qText} onChange={(e) => setQText(e.target.value)} maxLength={500} placeholder={lang === "ar" ? "اطرح سؤالك عن هذا المنتج… (ممنوع مشاركة أرقام أو روابط)" : "Posez votre question… (pas de numéros ni de liens)"} style={{ minHeight: 70 }} />
+            {qMsg ? <span className="k" style={{ color: "var(--ok)" }}>{qMsg}</span> : null}
+            <button className="btn s" type="submit" disabled={qBusy} style={{ justifySelf: "start" }}>{qBusy ? "…" : (lang === "ar" ? "إرسال السؤال" : "Envoyer")}</button>
+          </form>
+
+          {questions.length > 0 ? (
+            <div className="col" style={{ gap: 14, marginTop: 14, borderTop: "1px solid var(--bd)", paddingTop: 14 }}>
+              {questions.map((q) => (
+                <div key={q.id} className="col" style={{ gap: 4 }}>
+                  <p style={{ margin: 0 }}><b>{q.askerName}:</b> {q.question}</p>
+                  {q.answer ? (
+                    <p className="k" style={{ margin: "2px 0 0", paddingInlineStart: 12, borderInlineStart: "2px solid var(--pri)" }}><b>{lang === "ar" ? "ردّ البائع: " : "Réponse du vendeur : "}</b>{q.answer}</p>
+                  ) : (
+                    <span className="chip wa" style={{ alignSelf: "flex-start" }}>{lang === "ar" ? "بانتظار ردّ البائع" : "En attente du vendeur"}</span>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <span className="k" style={{ display: "block", marginTop: 12 }}>{lang === "ar" ? "لا توجد أسئلة بعد — كن أول من يسأل." : "Aucune question — soyez le premier à demander."}</span>
+          )}
+        </div>
+      ) : null}
+
       <section>
         <div className="sec-h"><h2>{t.rel}</h2></div>
         <div className="grid">{related.map((r) => <ProductCard key={r.id} id={r.id} />)}</div>

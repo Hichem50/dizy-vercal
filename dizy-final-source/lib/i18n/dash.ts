@@ -1,6 +1,6 @@
 export const DASH = {
   fr: {
-    nav: ["Aperçu", "Produits", "Commandes", "Clients", "Gains", "Analyses", "Avis", "Boutique"],
+    nav: ["Aperçu", "Produits", "Commandes", "Clients", "Gains", "Analyses", "Avis", "Boutique", "Questions"],
     site: "Voir le site", shopView: "Voir ma boutique",
     hi: "Bon retour", hs: "Voici ce qui se passe dans votre boutique Dizy.",
     addProduct: "Ajouter un produit",
@@ -43,7 +43,7 @@ export const DASH = {
     soon: "Cette fonction arrive bientôt.", logout: "Déconnexion",
   },
   ar: {
-    nav: ["نظرة عامة", "المنتجات", "الطلبات", "العملاء", "الأرباح", "التحليلات", "التقييمات", "المتجر"],
+    nav: ["نظرة عامة", "المنتجات", "الطلبات", "العملاء", "الأرباح", "التحليلات", "التقييمات", "المتجر", "الأسئلة"],
     site: "عرض الموقع", shopView: "عرض متجري",
     hi: "مرحبًا بعودتك", hs: "هذا ما يحدث في متجرك على Dizy.",
     addProduct: "إضافة منتج",

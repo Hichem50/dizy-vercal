@@ -22,8 +22,8 @@ const catIndexOf = (key: string | null) => {
   return i < 0 ? 0 : i;
 };
 
-const PAGES = ["overview", "products", "orders", "customers", "earnings", "analytics", "reviews", "store"];
-const ICN = ["grid", "box", "cart", "user", "wallet", "clock", "star", "store"];
+const PAGES = ["overview", "products", "orders", "customers", "earnings", "analytics", "reviews", "store", "questions"];
+const ICN = ["grid", "box", "cart", "user", "wallet", "clock", "star", "store", "chat"];
 const LOCK = ["products", "orders", "customers", "earnings", "analytics", "reviews"];
 
 const SUBMETHODS: { v: string; fr: string; ar: string }[] = [
@@ -116,6 +116,7 @@ export default function Dashboard() {
   useEffect(() => {
     if (page === "orders" || page === "customers" || page === "overview") loadSellerOrders();
     if (page === "reviews") loadSellerReviews();
+    if (page === "questions") loadSellerQuestions();
     if (page === "analytics") loadAnalytics();
     if (page === "overview") loadOverview();
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -130,6 +131,10 @@ export default function Dashboard() {
   type SReview = { id: string; productTitle: string; rating: number; comment: string | null; sellerReply: string | null; buyerName: string; createdAt: string };
   const [sreviews, setSreviews] = useState<{ reviews: SReview[]; average: number; count: number }>({ reviews: [], average: 0, count: 0 });
   const loadSellerReviews = () => fetch("/api/seller/reviews").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setSreviews(d); }).catch(() => {});
+
+  type SQuestion = { id: string; productTitle: string; question: string; answer: string | null; status: string; createdAt: string };
+  const [squestions, setSquestions] = useState<SQuestion[]>([]);
+  const loadSellerQuestions = () => fetch("/api/seller/questions").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setSquestions(d.questions ?? []); }).catch(() => {});
 
   type Analytics = { series: { date: string; revenue: number; sales: number }[]; revenue30: number; sales30: number };
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
@@ -670,6 +675,33 @@ export default function Dashboard() {
               </div>
             ))}</div>
           ) : <Empty h={t.noRev} p={t.noRevT} />}
+        </div></>;
+      case "questions": return <><Head title={t.nav[8]} />
+        <div className="card">
+          {squestions.length > 0 ? (
+            <div className="col" style={{ gap: 16 }}>{squestions.map((q) => (
+              <div key={q.id} className="col" style={{ gap: 6, borderBottom: "1px solid var(--bd)", paddingBottom: 12 }}>
+                <b style={{ fontSize: 14 }}>{q.productTitle}</b>
+                <p style={{ margin: 0 }}>{q.question}</p>
+                {q.answer ? (
+                  <p className="k" style={{ margin: "2px 0 0", paddingInlineStart: 12, borderInlineStart: "2px solid var(--pri)" }}><b>{lang === "ar" ? "ردّك: " : "Votre réponse : "}</b>{q.answer}</p>
+                ) : (
+                  <form className="row" style={{ gap: 8, marginTop: 4 }} onSubmit={async (e) => {
+                    e.preventDefault();
+                    const f = new FormData(e.currentTarget);
+                    const answer = String(f.get("answer") || "").trim();
+                    if (!answer) return;
+                    const res = await fetch("/api/seller/questions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: q.id, answer }) });
+                    if (res.ok) { flash(lang === "ar" ? "تم نشر ردّك." : "Réponse publiée."); loadSellerQuestions(); }
+                    else { flash("Erreur"); }
+                  }}>
+                    <input name="answer" placeholder={lang === "ar" ? "أجب عن هذا السؤال… (ممنوع أرقام/روابط)" : "Répondre… (pas de numéros/liens)"} style={{ flex: 1 }} />
+                    <button className="btn s" type="submit">{lang === "ar" ? "ردّ" : "Répondre"}</button>
+                  </form>
+                )}
+              </div>
+            ))}</div>
+          ) : <Empty h={lang === "ar" ? "لا توجد أسئلة" : "Aucune question"} p={lang === "ar" ? "ستظهر هنا أسئلة المشترين عن منتجاتك." : "Les questions des acheteurs apparaîtront ici."} />}
         </div></>;
       case "store":
         return (<>

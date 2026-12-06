@@ -10,7 +10,7 @@ import { SkeletonList } from "@/components/Skeleton";
 const A = {
   fr: {
     title: "Administration", sub: "Validation des boutiques, produits et paiements.",
-    tabs: ["Boutiques", "Produits", "Paiements", "Retraits", "Commandes", "Utilisateurs", "Réglages", "Support"],
+    tabs: ["Boutiques", "Produits", "Paiements", "Retraits", "Commandes", "Utilisateurs", "Réglages", "Support", "Questions"],
     pendingPayouts: "Demandes de retrait", cAccount: "Compte", payNow: "Marquer payé", refPrompt: "Référence du virement (facultatif) :",
     pouDone: "Retrait marqué comme payé.", pouPaid: "Payé", pouReq: "En attente", noPayouts: "Aucune demande de retrait.",
     cOwner: "Propriétaire", cStatus: "Statut", approveStore: "Approuver", suspendStore: "Suspendre", noStores: "Aucune boutique.",
@@ -46,7 +46,7 @@ const A = {
   },
   ar: {
     title: "لوحة الإدارة", sub: "مراجعة المتاجر والمنتجات والمدفوعات.",
-    tabs: ["المتاجر", "المنتجات", "المدفوعات", "السحوبات", "الطلبات", "المستخدمون", "الإعدادات", "الدعم"],
+    tabs: ["المتاجر", "المنتجات", "المدفوعات", "السحوبات", "الطلبات", "المستخدمون", "الإعدادات", "الدعم", "الأسئلة"],
     pendingPayouts: "طلبات السحب", cAccount: "الحساب", payNow: "تحديد كمدفوع", refPrompt: "مرجع التحويل (اختياري):",
     pouDone: "تم تحديد السحب كمدفوع.", pouPaid: "مدفوع", pouReq: "قيد الانتظار", noPayouts: "لا توجد طلبات سحب.",
     cOwner: "المالك", cStatus: "الحالة", approveStore: "موافقة", suspendStore: "تعليق", noStores: "لا توجد متاجر.",
@@ -86,6 +86,7 @@ type P = { id: string; title: string; price: number; storeName: string | null; s
 type Pay = { id: string; method: string; reference: string; amount: number; storeName: string | null; receiptUrl?: string | null };
 type Ord = { id: string; title: string | null; buyerEmail: string | null; method: string; reference: string; amount: number; receiptUrl: string | null };
 type Usr = { id: string; email: string; fullName: string | null; role: string; status: string; createdAt: string };
+type AQ = { id: string; question: string; answer: string | null; status: string; productTitle: string; askerName: string; createdAt: string };
 type Pou = { id: string; amount: number; method: string; accountInfo: string; status: string; reference: string | null; storeName: string | null };
 type Str = { id: string; name: string; slug: string; status: string; ownerEmail: string; verified: boolean; verificationStatus: string; docUrl: string | null };
 type PaidOrd = { id: string; title: string | null; buyerEmail: string | null; method: string; reference: string; amount: number };
@@ -114,6 +115,8 @@ export default function Admin() {
   const [ordStatus, setOrdStatus] = useState<"idle" | "loading" | "ok">("idle");
   const [usrs, setUsrs] = useState<Usr[]>([]);
   const [usrStatus, setUsrStatus] = useState<"idle" | "loading" | "ok">("idle");
+  const [aqs, setAqs] = useState<AQ[]>([]);
+  const [aqStatus, setAqStatus] = useState<"idle" | "loading" | "ok">("idle");
   const [pous, setPous] = useState<Pou[]>([]);
   const [pouStatus, setPouStatus] = useState<"idle" | "loading" | "ok">("idle");
   const [strs, setStrs] = useState<Str[]>([]);
@@ -164,6 +167,14 @@ export default function Admin() {
       .catch(() => setOrdStatus("ok"));
   }, []);
 
+  const loadAdminQuestions = useCallback(() => {
+    setAqStatus("loading");
+    fetch("/api/admin/questions")
+      .then((r) => (r.ok ? r.json() : { questions: [] }))
+      .then((d) => { setAqs(d.questions ?? []); setAqStatus("ok"); })
+      .catch(() => setAqStatus("ok"));
+  }, []);
+
   const loadUsers = useCallback(() => {
     setUsrStatus("loading");
     fetch("/api/admin/users")
@@ -211,6 +222,7 @@ export default function Admin() {
   useEffect(() => { if (authed && tab === 4) loadOrders(); }, [authed, tab, loadOrders]);
   useEffect(() => { if (authed && tab === 5) loadUsers(); }, [authed, tab, loadUsers]);
   useEffect(() => { if (authed && tab === 6 && !setg) fetch("/api/admin/settings").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && d.accounts) setSetg(d); }).catch(() => {}); }, [authed, tab, setg]);
+  useEffect(() => { if (authed && tab === 8) loadAdminQuestions(); }, [authed, tab, loadAdminQuestions]);
 
   async function login(e: React.FormEvent) {
     e.preventDefault();
@@ -594,6 +606,38 @@ export default function Admin() {
     );
   }
 
+  async function aqAction(id: string, action: "hide" | "unhide" | "delete") {
+    if (action === "delete" && typeof window !== "undefined" && !window.confirm(lang === "ar" ? "حذف هذا السؤال نهائيًا؟" : "Supprimer définitivement cette question ?")) return;
+    const res = await fetch("/api/admin/questions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, action }) });
+    if (res.ok) loadAdminQuestions();
+    else flash("Erreur");
+  }
+
+  function QuestionsAdminTab() {
+    if (aqStatus === "loading") return <SkeletonList rows={5} />;
+    if (aqs.length === 0) return <div className="card"><div className="empty">{I("chat")}<b>{lang === "ar" ? "لا توجد أسئلة" : "Aucune question"}</b></div></div>;
+    return (
+      <div className="col" style={{ gap: 12 }}>
+        {aqs.map((q) => (
+          <div key={q.id} className="card" style={{ gap: 6, opacity: q.status === "HIDDEN" ? 0.6 : 1 }}>
+            <div className="row" style={{ justifyContent: "space-between", gap: 8 }}>
+              <b style={{ fontSize: 14 }}>{q.productTitle}</b>
+              {q.status === "HIDDEN" ? <span className="chip er">{lang === "ar" ? "مخفي" : "Masqué"}</span> : q.answer ? <span className="chip ok">{lang === "ar" ? "مُجاب" : "Répondu"}</span> : <span className="chip wa">{lang === "ar" ? "مفتوح" : "Ouvert"}</span>}
+            </div>
+            <p style={{ margin: 0 }}><b>{q.askerName}:</b> {q.question}</p>
+            {q.answer ? <p className="k" style={{ margin: "2px 0 0", paddingInlineStart: 12, borderInlineStart: "2px solid var(--bd)" }}>{q.answer}</p> : null}
+            <div className="row" style={{ gap: 8, justifyContent: "flex-start", marginTop: 4 }}>
+              {q.status === "HIDDEN"
+                ? <button className="btn o s" onClick={() => aqAction(q.id, "unhide")}>{lang === "ar" ? "إظهار" : "Réafficher"}</button>
+                : <button className="btn o s" onClick={() => aqAction(q.id, "hide")}>{lang === "ar" ? "إخفاء" : "Masquer"}</button>}
+              <button className="btn o s" onClick={() => aqAction(q.id, "delete")}>{lang === "ar" ? "حذف" : "Supprimer"}</button>
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   function StatsStrip() {
     if (!stats) return null;
     const cell = (k: string, v: string) => (
@@ -672,6 +716,7 @@ export default function Admin() {
         )
       )}
       {tab === 7 && <SupportTab />}
+      {tab === 8 && <QuestionsAdminTab />}
       {toast ? <div id="toast" className="on">{toast}</div> : null}
     </div>
   );
