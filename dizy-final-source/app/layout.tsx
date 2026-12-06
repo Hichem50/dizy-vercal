@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { defaultLocale, dir } from "@/lib/i18n";
+import { LangProvider } from "@/components/LangProvider";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://dizy.store";
 
@@ -38,7 +39,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang={defaultLocale} dir={dir(defaultLocale)}>
-      <body>{children}</body>
+      <body><LangProvider>{children}</LangProvider></body>
     </html>
   );
 }

@@ -601,3 +601,8 @@ svg.lu{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;str
 .caro-nav.next{inset-inline-end:-12px}
 [dir=rtl] .caro-nav svg.i{transform:scaleX(-1)}
 @media(max-width:600px){.caro-nav{width:40px;height:40px}.caro-nav.prev{inset-inline-start:-4px}.caro-nav.next{inset-inline-end:-4px}.caro-nav svg.i{width:20px;height:20px}}
+
+/* ===== Transition nette entre pages : pas d'entrée en fondu (évite le « flash » accueil) ===== */
+.hero .txt>*{opacity:1;animation:none}
+.hero .hs,.hero-dizo{opacity:1;animation:none}
+.hero~section{opacity:1;animation:none;transform:none;filter:none}
