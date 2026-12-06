@@ -52,6 +52,7 @@ export default function ProductPage() {
   const [qText, setQText] = useState("");
   const [qBusy, setQBusy] = useState(false);
   const [qMsg, setQMsg] = useState("");
+  const [qOk, setQOk] = useState(false);
 
   const loadReviews = () => fetch(`/api/reviews?productId=${id}`).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setRevs(d); }).catch(() => {});
   const loadQuestions = () => fetch(`/api/products/${id}/questions`).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setQuestions(d.questions ?? []); }).catch(() => {});
@@ -360,7 +361,7 @@ export default function ProductPage() {
           <form
             onSubmit={async (e) => {
               e.preventDefault();
-              setQMsg("");
+              setQMsg(""); setQOk(false);
               const text = qText.trim();
               if (text.length < 3) return;
               setQBusy(true);
@@ -368,8 +369,10 @@ export default function ProductPage() {
                 const res = await fetch(`/api/products/${id}/questions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: text }) });
                 const d = await res.json().catch(() => null);
                 if (res.status === 401) setQMsg(lang === "ar" ? "سجّل الدخول لطرح سؤال." : "Connectez-vous pour poser une question.");
+                else if (res.status === 429) setQMsg(lang === "ar" ? "لا يمكنك طرح أكثر من 3 أسئلة على هذا المنتج." : "Vous ne pouvez pas poser plus de 3 questions sur ce produit.");
                 else if (res.ok) {
                   setQText("");
+                  setQOk(true);
                   setQMsg(d?.masked
                     ? (lang === "ar" ? "نُشر سؤالك. (أُخفيت أرقام/روابط — التواصل يبقى داخل المنصّة)" : "Question publiée. (Coordonnées masquées — échanges sur la plateforme)")
                     : (lang === "ar" ? "نُشر سؤالك ✓" : "Question publiée ✓"));
@@ -381,19 +384,25 @@ export default function ProductPage() {
             style={{ gap: 8, marginTop: 8 }}
           >
             <textarea value={qText} onChange={(e) => setQText(e.target.value)} maxLength={500} placeholder={lang === "ar" ? "اطرح سؤالك عن هذا المنتج… (ممنوع مشاركة أرقام أو روابط)" : "Posez votre question… (pas de numéros ni de liens)"} style={{ minHeight: 70 }} />
-            {qMsg ? <span className="k" style={{ color: "var(--ok)" }}>{qMsg}</span> : null}
+            {qMsg ? <span style={{ fontSize: 13, fontWeight: 600, color: qOk ? "var(--ok)" : "#b42318" }}>{qMsg}</span> : null}
             <button className="btn s" type="submit" disabled={qBusy} style={{ justifySelf: "start" }}>{qBusy ? "…" : (lang === "ar" ? "إرسال السؤال" : "Envoyer")}</button>
           </form>
 
           {questions.length > 0 ? (
-            <div className="col" style={{ gap: 14, marginTop: 14, borderTop: "1px solid var(--bd)", paddingTop: 14 }}>
+            <div className="col" style={{ gap: 12, marginTop: 14 }}>
               {questions.map((q) => (
-                <div key={q.id} className="col" style={{ gap: 4 }}>
-                  <p style={{ margin: 0 }}><b>{q.askerName}:</b> {q.question}</p>
+                <div key={q.id} className="qa-conv">
+                  <div className="qa-bub qa-q">
+                    <div className="qa-name">{q.askerName}</div>
+                    {q.question}
+                  </div>
                   {q.answer ? (
-                    <p className="k" style={{ margin: "2px 0 0", paddingInlineStart: 12, borderInlineStart: "2px solid var(--pri)" }}><b>{lang === "ar" ? "ردّ البائع: " : "Réponse du vendeur : "}</b>{q.answer}</p>
+                    <div className="qa-bub qa-a">
+                      <div className="qa-name">{lang === "ar" ? "البائع" : "Vendeur"}</div>
+                      {q.answer}
+                    </div>
                   ) : (
-                    <span className="chip wa" style={{ alignSelf: "flex-start" }}>{lang === "ar" ? "بانتظار ردّ البائع" : "En attente du vendeur"}</span>
+                    <span className="qa-wait">{lang === "ar" ? "⏳ سؤالك قيد الانتظار — يظهر للجميع بعد ردّ البائع" : "⏳ Votre question est en attente — visible par tous après la réponse"}</span>
                   )}
                 </div>
               ))}

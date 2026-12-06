@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser } from "@/lib/auth/session";
 import { notify, productOwnerId } from "@/lib/server/notify";
+// getCurrentUser importé ci-dessus sert aussi à identifier le lecteur (questions en attente privées).
 import { stripContact, hadContact } from "@/lib/contact-filter";
 import { envError, serverError } from "@/lib/server/http";
 
@@ -13,28 +14,34 @@ function firstName(full: string | null): string {
   return n || "Client";
 }
 
-// GET /api/products/[id]/questions → questions publiques d'un produit (hors masquées).
+// GET /api/products/[id]/questions → Q&R d'un produit.
+// Règle : une question RÉPONDUE est publique ; une question EN ATTENTE n'est visible
+// que par celui qui l'a posée (pas pour les autres visiteurs). Les masquées : jamais.
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
   const e = envError();
   if (e) return e;
   try {
+    const viewer = await getCurrentUser().catch(() => null);
     const admin = createAdminClient();
     const { data, error } = await admin
       .from("product_questions")
-      .select("id,question,answer,status,created_at,answered_at,users:asker_id(full_name)")
+      .select("id,question,answer,status,created_at,answered_at,asker_id,users:asker_id(full_name)")
       .eq("product_id", params.id)
       .neq("status", "HIDDEN")
       .order("created_at", { ascending: false })
       .limit(100);
     if (error) return NextResponse.json({ questions: [] }); // table absente / erreur → vide
-    const questions = (data ?? []).map((q: any) => {
-      const u = Array.isArray(q.users) ? q.users[0] : q.users;
-      return {
-        id: q.id, question: q.question, answer: q.answer ?? null,
-        status: q.status, askerName: firstName(u?.full_name ?? null),
-        createdAt: q.created_at, answeredAt: q.answered_at ?? null,
-      };
-    });
+    const questions = (data ?? [])
+      .filter((q: any) => Boolean(q.answer) || (viewer && q.asker_id === viewer.id))
+      .map((q: any) => {
+        const u = Array.isArray(q.users) ? q.users[0] : q.users;
+        return {
+          id: q.id, question: q.question, answer: q.answer ?? null,
+          status: q.status, askerName: firstName(u?.full_name ?? null),
+          mine: Boolean(viewer && q.asker_id === viewer.id),
+          createdAt: q.created_at, answeredAt: q.answered_at ?? null,
+        };
+      });
     return NextResponse.json({ questions });
   } catch (err) {
     return serverError(err);
@@ -56,6 +63,17 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     const question = stripContact(raw);
 
     const admin = createAdminClient();
+
+    // Limite anti-spam : 3 questions par acheteur sur un même produit.
+    const { count } = await admin
+      .from("product_questions")
+      .select("id", { count: "exact", head: true })
+      .eq("product_id", params.id)
+      .eq("asker_id", user.id);
+    if ((count ?? 0) >= 3) {
+      return NextResponse.json({ error: "LIMIT_REACHED" }, { status: 429 });
+    }
+
     const { data, error } = await admin
       .from("product_questions")
       .insert({ product_id: params.id, asker_id: user.id, question, status: "OPEN" })

@@ -326,3 +326,11 @@ main.pm{gap:48px}
 .gatechk{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px;font-size:14px}
 .gatechk li.ok{color:var(--ok);font-weight:600}
 .gatechk li.no{color:var(--mut)}
+
+/* Q&R produit : style « conversation » (bulles) */
+.qa-conv{border:1px solid var(--bd);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.qa-bub{max-width:88%;padding:9px 13px;border-radius:14px;font-size:14px;line-height:1.55}
+.qa-q{align-self:flex-start;background:var(--card);border:1px solid var(--bd);border-start-start-radius:4px}
+.qa-a{align-self:flex-end;background:var(--tint);border:1px solid color-mix(in srgb,var(--pri) 25%,var(--bd));border-start-end-radius:4px}
+.qa-name{font-size:11.5px;color:var(--mut);font-weight:700;margin-bottom:3px}
+.qa-wait{align-self:flex-start;font-size:12.5px;color:var(--mut)}
