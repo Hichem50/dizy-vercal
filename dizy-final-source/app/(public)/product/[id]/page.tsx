@@ -47,12 +47,28 @@ export default function ProductPage() {
   const [revBusy, setRevBusy] = useState(false);
   const [revMsg, setRevMsg] = useState("");
 
-  type Question = { id: string; question: string; answer: string | null; status: string; askerName: string; createdAt: string };
+  type Question = { id: string; question: string; answer: string | null; status: string; askerName: string; mine?: boolean; createdAt: string; answeredAt: string | null };
   const [questions, setQuestions] = useState<Question[]>([]);
   const [qText, setQText] = useState("");
   const [qBusy, setQBusy] = useState(false);
   const [qMsg, setQMsg] = useState("");
   const [qOk, setQOk] = useState(false);
+  const [showAllQ, setShowAllQ] = useState(false);
+
+  // Temps relatif (« il y a 2 j » / « منذ يومين »).
+  const ago = (dateStr: string | null): string => {
+    if (!dateStr) return "";
+    const ms = Date.now() - new Date(dateStr).getTime();
+    if (isNaN(ms)) return "";
+    const m = Math.floor(ms / 60000), h = Math.floor(ms / 3600000), d = Math.floor(ms / 86400000), mo = Math.floor(d / 30), y = Math.floor(d / 365);
+    const ar = lang === "ar";
+    if (y >= 1) return ar ? `منذ ${y} ${y >= 2 ? "سنوات" : "سنة"}` : `il y a ${y} an${y >= 2 ? "s" : ""}`;
+    if (mo >= 1) return ar ? `منذ ${mo} ${mo >= 2 ? "أشهر" : "شهر"}` : `il y a ${mo} mois`;
+    if (d >= 1) return ar ? `منذ ${d} ${d >= 2 ? "أيام" : "يوم"}` : `il y a ${d} j`;
+    if (h >= 1) return ar ? `منذ ${h} ${h >= 2 ? "ساعات" : "ساعة"}` : `il y a ${h} h`;
+    if (m >= 1) return ar ? `منذ ${m} ${m >= 2 ? "دقائق" : "دقيقة"}` : `il y a ${m} min`;
+    return ar ? "الآن" : "à l'instant";
+  };
 
   const loadReviews = () => fetch(`/api/reviews?productId=${id}`).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setRevs(d); }).catch(() => {});
   const loadQuestions = () => fetch(`/api/products/${id}/questions`).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setQuestions(d.questions ?? []); }).catch(() => {});
@@ -356,7 +372,16 @@ export default function ProductPage() {
 
       {!mock ? (
         <div className="card">
-          <h2 style={{ fontSize: 17 }}>{lang === "ar" ? "أسئلة عن المنتج" : "Questions sur le produit"}</h2>
+          <div className="qa-head">
+            <span className="qa-head-ic" aria-hidden>💬</span>
+            <div>
+              <h2 style={{ fontSize: 17, margin: 0 }}>
+                {lang === "ar" ? "أسئلة وأجوبة" : "Questions & réponses"}
+                {questions.length > 0 ? <span className="qa-count">{questions.length}</span> : null}
+              </h2>
+              <span className="k" style={{ fontSize: 12.5 }}>{lang === "ar" ? "أسئلة المشترين وإجابات البائع" : "Questions des acheteurs, réponses du vendeur"}</span>
+            </div>
+          </div>
 
           <form
             onSubmit={async (e) => {
@@ -389,26 +414,50 @@ export default function ProductPage() {
           </form>
 
           {questions.length > 0 ? (
-            <div className="col" style={{ gap: 12, marginTop: 14 }}>
-              {questions.map((q) => (
-                <div key={q.id} className="qa-conv">
-                  <div className="qa-bub qa-q">
-                    <div className="qa-name">{q.askerName}</div>
-                    {q.question}
-                  </div>
-                  {q.answer ? (
-                    <div className="qa-bub qa-a">
-                      <div className="qa-name">{lang === "ar" ? "البائع" : "Vendeur"}</div>
-                      {q.answer}
+            <div className="col" style={{ gap: 16, marginTop: 16 }}>
+              {(showAllQ ? questions : questions.slice(0, 3)).map((q) => {
+                const sellerInit = (view.store || "?").trim().charAt(0).toUpperCase();
+                const askerInit = (q.askerName || "?").trim().charAt(0).toUpperCase();
+                return (
+                  <div key={q.id} className="qa-conv">
+                    <div className="qa-row">
+                      <div className="qa-av qa-av-q" aria-hidden>{askerInit}</div>
+                      <div className="qa-bub qa-q">
+                        <div className="qa-meta"><b>{q.askerName}</b>{q.createdAt ? <span>{ago(q.createdAt)}</span> : null}</div>
+                        {q.question}
+                      </div>
                     </div>
-                  ) : (
-                    <span className="qa-wait">{lang === "ar" ? "⏳ سؤالك قيد الانتظار — يظهر للجميع بعد ردّ البائع" : "⏳ Votre question est en attente — visible par tous après la réponse"}</span>
-                  )}
-                </div>
-              ))}
+                    {q.answer ? (
+                      <div className="qa-row qa-seller">
+                        <div className="qa-bub qa-a">
+                          <div className="qa-meta">
+                            <b>{view.store}{view.storeVerified ? <span className="qa-vrf" title={lang === "ar" ? "بائع موثّق" : "Vendeur vérifié"}>✓</span> : null}</b>
+                            {q.answeredAt ? <span>{ago(q.answeredAt)}</span> : null}
+                          </div>
+                          {q.answer}
+                        </div>
+                        <div className="qa-av qa-av-a" aria-hidden>{sellerInit}</div>
+                      </div>
+                    ) : q.mine ? (
+                      <div className="qa-row qa-seller">
+                        <span className="qa-wait">{lang === "ar" ? "⏳ سؤالك قيد الانتظار — يظهر للجميع بعد ردّ البائع" : "⏳ Votre question est en attente — visible par tous après la réponse"}</span>
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
+              {questions.length > 3 && !showAllQ ? (
+                <button type="button" className="btn o s" onClick={() => setShowAllQ(true)} style={{ justifySelf: "center" }}>
+                  {lang === "ar" ? `عرض كل الأسئلة (${questions.length})` : `Voir toutes les questions (${questions.length})`}
+                </button>
+              ) : null}
             </div>
           ) : (
-            <span className="k" style={{ display: "block", marginTop: 12 }}>{lang === "ar" ? "لا توجد أسئلة بعد — كن أول من يسأل." : "Aucune question — soyez le premier à demander."}</span>
+            <div className="qa-empty">
+              <span className="qa-empty-ic" aria-hidden>🙋</span>
+              <b>{lang === "ar" ? "لا توجد أسئلة بعد" : "Aucune question pour l'instant"}</b>
+              <span className="k">{lang === "ar" ? "كن أول من يسأل عن هذا المنتج." : "Soyez le premier à poser une question."}</span>
+            </div>
           )}
         </div>
       ) : null}

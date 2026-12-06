@@ -328,9 +328,24 @@ main.pm{gap:48px}
 .gatechk li.no{color:var(--mut)}
 
 /* Q&R produit : style « conversation » (bulles) */
-.qa-conv{border:1px solid var(--bd);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
-.qa-bub{max-width:88%;padding:9px 13px;border-radius:14px;font-size:14px;line-height:1.55}
-.qa-q{align-self:flex-start;background:var(--card);border:1px solid var(--bd);border-start-start-radius:4px}
-.qa-a{align-self:flex-end;background:var(--tint);border:1px solid color-mix(in srgb,var(--pri) 25%,var(--bd));border-start-end-radius:4px}
-.qa-name{font-size:11.5px;color:var(--mut);font-weight:700;margin-bottom:3px}
-.qa-wait{align-self:flex-start;font-size:12.5px;color:var(--mut)}
+.qa-head{display:flex;align-items:center;gap:11px}
+.qa-head-ic{width:40px;height:40px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:19px;background:var(--tint)}
+.qa-head h2{display:flex;align-items:center;gap:8px}
+.qa-count{font-size:12px;font-weight:800;color:var(--pri);background:var(--tint);border-radius:999px;padding:1px 9px;line-height:1.7}
+.qa-conv{display:flex;flex-direction:column;gap:7px}
+.qa-row{display:flex;align-items:flex-end;gap:8px}
+.qa-row.qa-seller{flex-direction:row-reverse}
+.qa-av{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px}
+.qa-av-q{background:var(--tint);color:var(--pri)}
+.qa-av-a{background:var(--ink);color:#fff}
+.qa-bub{max-width:80%;padding:10px 14px;border-radius:16px;font-size:14px;line-height:1.55;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+.qa-q{background:var(--card);border:1px solid var(--bd);border-end-start-radius:5px}
+.qa-a{background:var(--tint);border:1px solid color-mix(in srgb,var(--pri) 25%,var(--bd));border-end-end-radius:5px}
+.qa-meta{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}
+.qa-meta b{font-size:12.5px;color:var(--ink);font-weight:800;display:inline-flex;align-items:center;gap:4px}
+.qa-meta span{font-size:11px;color:var(--mut)}
+.qa-vrf{width:15px;height:15px;border-radius:50%;background:#1d9bf0;color:#fff;font-size:10px;font-weight:900;display:inline-grid;place-items:center}
+.qa-wait{font-size:12.5px;color:var(--mut);background:var(--bg);border:1px dashed var(--bd);border-radius:12px;padding:7px 12px}
+.qa-empty{text-align:center;padding:26px 14px;display:flex;flex-direction:column;align-items:center;gap:5px}
+.qa-empty-ic{font-size:30px;margin-bottom:2px}
+.qa-empty b{font-size:14.5px}
