@@ -215,11 +215,20 @@ export default function ProductPage() {
           )}
           <h1>{view.name}</h1>
           <div className="pbuy-price">
-            <span className="v">{money(view.price)}</span>
-            <span className="pbuy-inst">
-              <svg className="i" viewBox="0 0 24 24"><path d={IC.check} /></svg>
-              {lang === "ar" ? "تحميل فوري بعد التأكيد" : "Téléchargement immédiat après confirmation"}
-            </span>
+            <div className="price-tag"><span className="v">{money(view.price)}</span></div>
+            <div className="psigs">
+              {revs.count > 0 ? (
+                <span className="psig psig-rate">★ {revs.average.toFixed(1)} <em>({revs.count})</em></span>
+              ) : null}
+              <span className="psig psig-inst">
+                <svg className="i" viewBox="0 0 24 24"><path d={IC.dl} /></svg>
+                {lang === "ar" ? "تحميل فوري" : "Téléchargement immédiat"}
+              </span>
+              <span className="psig psig-safe">
+                <svg className="i" viewBox="0 0 24 24"><path d={IC.shield} /></svg>
+                {lang === "ar" ? "دفع آمن عبر المنصّة" : "Paiement sécurisé via la plateforme"}
+              </span>
+            </div>
           </div>
           {view.description ? (
             <div style={{ margin: "4px 0 8px" }}>
