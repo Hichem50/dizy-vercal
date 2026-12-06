@@ -29,6 +29,7 @@ export default function LoginPage() {
   const router = useRouter();
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [ok, setOk] = useState(false);
   const [show, setShow] = useState(false);
   const [unconfirmed, setUnconfirmed] = useState("");  // e-mail non confirmé, pour proposer le renvoi
   const [resent, setResent] = useState(false);
@@ -52,14 +53,15 @@ export default function LoginPage() {
       });
       let d: any = null;
       try { d = await res.json(); } catch {}
-      setBusy(false);
       if (!res.ok) {
+        setBusy(false);
         setErr(msgFor(lang, d?.error, d?.message, t.loginFail));
         if (d?.error === "EMAIL_NOT_CONFIRMED") setUnconfirmed(String(f.get("email") || ""));
         return;
       }
-      router.push(routeForRole(d.role));
-      router.refresh();
+      // Message de confirmation avant la redirection (pas de transition muette).
+      setOk(true);
+      setTimeout(() => { router.push(routeForRole(d.role)); router.refresh(); }, 1000);
     } catch {
       setBusy(false);
       setErr(lang === "ar" ? "تعذّر الاتصال بالخادم. حاول مجدداً." : "Connexion au serveur impossible. Réessayez.");
@@ -79,12 +81,13 @@ export default function LoginPage() {
           </span>
         </label>
         {err && <p className="err">{err}</p>}
+        {ok && <p style={{ color: "var(--ok)", fontWeight: 600, margin: 0 }}>{lang === "ar" ? "تم تسجيل الدخول بنجاح ✓ جارٍ التحويل…" : "Connexion réussie ✓ Redirection…"}</p>}
         {unconfirmed && (
           <button type="button" className="btn o" onClick={resend} disabled={resent}>
             {resent ? (lang === "ar" ? "أُعيد إرسال رابط التأكيد ✓" : "Lien de confirmation renvoyé ✓") : (lang === "ar" ? "إعادة إرسال رابط التأكيد" : "Renvoyer le lien de confirmation")}
           </button>
         )}
-        <button className="btn" disabled={busy}>{busy ? "…" : t.loginTitle}</button>
+        <button className="btn" disabled={busy || ok}>{ok ? (lang === "ar" ? "تم ✓" : "Fait ✓") : busy ? "…" : t.loginTitle}</button>
         <p className="muted">{t.noAccount} <Link href="/register">{t.createLink}</Link></p>
         <p className="muted"><Link href="/forgot">{lang === "ar" ? "نسيت كلمة السرّ؟" : "Mot de passe oublié ?"}</Link></p>
       </form>

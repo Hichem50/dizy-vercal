@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { registerSchema } from "@/lib/validation";
 import { envError, serverError } from "@/lib/server/http";
 import { hitLimit, sweep } from "@/lib/server/rate-limit";
+import { notify } from "@/lib/server/notify";
 
 export const dynamic = "force-dynamic";
 
@@ -67,6 +68,9 @@ export async function POST(req: Request) {
         { status: 500 }
       );
     }
+
+    // Notification de bienvenue (best-effort) : le titre est localisé côté UI via notifLabel.
+    await notify(admin, data.user.id, "WELCOME");
 
     return NextResponse.json({ ok: true, role, needsEmailConfirmation: !data.session });
   } catch (e) {

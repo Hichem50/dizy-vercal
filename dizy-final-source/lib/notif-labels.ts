@@ -13,6 +13,7 @@ const LABELS: Record<string, L> = {
   STORE_VERIFIED: { fr: "Votre boutique est vérifiée ✓", ar: "تم توثيق متجرك ✓" },
   STORE_VERIFICATION_REJECTED: { fr: "Vérification d'identité refusée", ar: "رُفض توثيق الهوية" },
   ADMIN_MESSAGE: { fr: "Message de l'administration", ar: "رسالة من الإدارة" },
+  WELCOME: { fr: "Bienvenue sur Dizy 🎉", ar: "مرحبًا بك في Dizy 🎉" },
   ORDER_REFUNDED: { fr: "Votre commande a été remboursée", ar: "تم استرجاع مبلغ طلبك" },
 };
 
