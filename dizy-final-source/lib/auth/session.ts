@@ -23,6 +23,15 @@ export async function getCurrentUser(): Promise<Profile | null> {
     .single();
 
   if (!data) {
+    // Auto-réparation : l'utilisateur existe dans l'auth mais pas dans public.users
+    // (compte créé hors inscription normale, ou migré). On crée la ligne manquante
+    // pour que les clés étrangères (questions, avis, commandes) fonctionnent.
+    try {
+      await admin.from("users").upsert(
+        { id: user.id, email: user.email ?? "", email_verified: Boolean(user.email_confirmed_at) },
+        { onConflict: "id", ignoreDuplicates: true },
+      );
+    } catch { /* best-effort */ }
     return { id: user.id, email: user.email ?? "", fullName: null, phone: null, role: "BUYER" };
   }
   return {
