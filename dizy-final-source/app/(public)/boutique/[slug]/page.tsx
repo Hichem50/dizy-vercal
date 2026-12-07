@@ -7,6 +7,7 @@ import { useLang } from "@/components/LangProvider";
 import { Cover } from "@/components/Cover";
 import { ProductCard, type CardProduct } from "@/components/ProductCard";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { Dizo } from "@/components/Dizo";
 import { CATS } from "@/lib/data";
 
 function catIndexOf(key: string | null) {
@@ -84,6 +85,7 @@ export default function BoutiquePage() {
               {store.verified ? <VerifiedBadge /> : null}
             </div>
             <div className="shop-meta">
+              <span className="seller-badge"><span className="st">★</span> {lang === "ar" ? "بائع على ديزي" : "Vendeur sur Dizy"}</span>
               <span className="chip mu">{products.length} {lang === "ar" ? (products.length === 1 ? "منتج" : "منتجات") : (products.length === 1 ? "produit" : "produits")}</span>
               <span className="k" dir="ltr">dizy.store/boutique/{store.slug}</span>
             </div>
@@ -101,6 +103,15 @@ export default function BoutiquePage() {
           <span>{lang === "ar" ? "عُد قريبًا — البائع يجهّز أول منتجاته." : "Revenez bientôt — le vendeur prépare ses produits."}</span>
         </div>
       )}
+
+      <div className="store-cta">
+        <div className="store-cta-dizo"><Dizo size={108} /></div>
+        <div className="store-cta-tx">
+          <h2>{lang === "ar" ? `أعجبك متجر ${store.name}؟` : `La boutique ${store.name} vous plaît ?`}</h2>
+          <p>{lang === "ar" ? "افتح متجرك أنت أيضًا على ديزي، وابدأ البيع اليوم." : "Ouvrez votre boutique sur Dizy et commencez à vendre dès aujourd'hui."}</p>
+        </div>
+        <Link className="btn" href="/register">{lang === "ar" ? "افتح متجرك" : "Ouvrir ma boutique"}</Link>
+      </div>
     </>
   );
 }

@@ -651,3 +651,14 @@ svg.lu{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;str
 .acct.open .acct-menu{animation:menu-in .16s var(--ease)}
 @keyframes menu-in{from{opacity:0;transform:translateY(-8px) scale(.97)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.acct.open .acct-menu{animation:none}}
+
+/* ===== Page boutique : badge « vendeur sur Dizy » + bandeau « be like me » ===== */
+.seller-badge{display:inline-flex;align-items:center;gap:5px;font-weight:900;font-size:12px;background:var(--ink);color:#fff;border-radius:999px;padding:4px 11px}
+.seller-badge .st{color:var(--yellow);font-size:13px}
+.store-cta{margin-top:28px;display:flex;align-items:center;gap:20px;flex-wrap:wrap;background:var(--yellow);border:3px solid var(--ink);border-radius:24px;box-shadow:var(--sh-lg);padding:22px 26px}
+.store-cta-dizo{flex:none}
+.store-cta-tx{flex:1;min-width:220px}
+.store-cta-tx h2{font-size:clamp(20px,3vw,28px);margin:0;line-height:1.15}
+.store-cta-tx p{font-weight:700;margin:8px 0 0;max-width:46ch}
+.store-cta .btn{flex:none}
+@media(max-width:600px){.store-cta{flex-direction:column;text-align:center}.store-cta-tx p{margin-inline:auto}}
