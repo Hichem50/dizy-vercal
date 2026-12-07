@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLang } from "@/components/LangProvider";
 import { SkeletonForm } from "@/components/Skeleton";
+import { IC } from "@/lib/icons";
 
 export default function AccountPage() {
   const { lang } = useLang();
@@ -80,10 +81,16 @@ export default function AccountPage() {
 
   return (
     <>
-      <h1>{ar ? "حسابي" : "Mon compte"}</h1>
+      <div className="acct-hero">
+        <span className="acct-hero-av" aria-hidden>{(fullName || email || "?")[0]?.toUpperCase()}</span>
+        <div>
+          <h1 style={{ margin: 0 }}>{ar ? "حسابي" : "Mon compte"}</h1>
+          <p className="k" style={{ margin: "4px 0 0" }}>{ar ? `مرحبًا${fullName ? "، " + fullName : ""}` : `Bonjour${fullName ? ", " + fullName : ""}`}</p>
+        </div>
+      </div>
       <div className="two">
         <form className="card col" onSubmit={saveProfile}>
-          <h2 style={{ fontSize: 17 }}>{ar ? "المعلومات الشخصية" : "Informations personnelles"}</h2>
+          <h2 className="acct-sech"><svg className="i" viewBox="0 0 24 24"><path d={IC.user} /></svg>{ar ? "المعلومات الشخصية" : "Informations personnelles"}</h2>
           <label>{ar ? "الاسم الكامل" : "Nom complet"}<input value={fullName} onChange={(e) => setFullName(e.target.value)} required /></label>
           <label>{ar ? "رقم الهاتف" : "Téléphone"}<input value={phone} onChange={(e) => setPhone(e.target.value)} dir="ltr" inputMode="tel" /></label>
           <label>{ar ? "البريد الإلكتروني" : "E-mail"}<input value={email} dir="ltr" disabled /></label>
@@ -93,7 +100,7 @@ export default function AccountPage() {
         </form>
 
         <form className="card col" onSubmit={savePw}>
-          <h2 style={{ fontSize: 17 }}>{ar ? "تغيير كلمة المرور" : "Changer le mot de passe"}</h2>
+          <h2 className="acct-sech"><svg className="i" viewBox="0 0 24 24"><path d={IC.lock} /></svg>{ar ? "تغيير كلمة المرور" : "Changer le mot de passe"}</h2>
           <label>{ar ? "كلمة المرور الحالية" : "Mot de passe actuel"}<input type={showPw ? "text" : "password"} value={cur} onChange={(e) => setCur(e.target.value)} autoComplete="current-password" required /></label>
           <label>{ar ? "كلمة المرور الجديدة" : "Nouveau mot de passe"}<input type={showPw ? "text" : "password"} value={nw} onChange={(e) => setNw(e.target.value)} autoComplete="new-password" required /></label>
           <label>{ar ? "تأكيد كلمة المرور" : "Confirmer le mot de passe"}<input type={showPw ? "text" : "password"} value={cf} onChange={(e) => setCf(e.target.value)} autoComplete="new-password" required /></label>

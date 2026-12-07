@@ -633,3 +633,21 @@ svg.lu{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;str
 /* bouton d'achat : petite pulsation de confirmation au clic */
 .pc .btn:active,.cta-big:active,.pbuy .btn:active{animation:tap .32s var(--ease)}
 @keyframes tap{0%{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}45%{transform:translate(-3px,-3px) scale(1.015);box-shadow:7px 7px 0 var(--ink)}100%{transform:translate(0);box-shadow:var(--sh-sm)}}
+
+/* ===== Page « Mon compte » : en-tête avec avatar + titres de section ===== */
+.acct-hero{display:flex;align-items:center;gap:16px;margin-bottom:22px}
+.acct-hero-av{width:60px;height:60px;flex:none;border-radius:50%;background:var(--pri);color:#fff;border:var(--nbw) solid var(--ink);box-shadow:var(--sh-sm);display:grid;place-items:center;font-weight:900;font-size:26px}
+.acct-hero h1{font-size:clamp(24px,4vw,32px)}
+.acct-sech{display:flex;align-items:center;gap:8px;font-size:17px}
+.acct-sech svg.i{width:19px;height:19px;color:var(--pk)}
+
+/* ===== Menu compte (déroulant) : identité + ouverture animée ===== */
+.acct-btn .av{background:var(--pri);color:#fff;border:2px solid var(--ink);font-weight:900}
+.acct-menu{border:var(--nbw) solid var(--ink);box-shadow:var(--sh-md);border-radius:16px;transform-origin:top}
+.acct-head b{font-weight:900}
+.acct-menu a,.acct-menu button{font-weight:700}
+.acct-menu a:hover,.acct-menu button:hover{background:var(--tint);color:var(--pk)}
+.acct-menu a:hover svg.i,.acct-menu button:hover svg.i{color:var(--pri)}
+.acct.open .acct-menu{animation:menu-in .16s var(--ease)}
+@keyframes menu-in{from{opacity:0;transform:translateY(-8px) scale(.97)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.acct.open .acct-menu{animation:none}}
