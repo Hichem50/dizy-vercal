@@ -606,3 +606,30 @@ svg.lu{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;str
 .hero .txt>*{opacity:1;animation:none}
 .hero .hs,.hero-dizo{opacity:1;animation:none}
 .hero~section{opacity:1;animation:none;transform:none;filter:none}
+
+/* ===== Étiquette de prix unifiée sur toutes les cartes produit ===== */
+.pc .pr{display:inline-flex;align-items:baseline;gap:2px;background:var(--ink);color:#fff;font-weight:900;font-size:15px;line-height:1.2;padding:5px 12px;border-radius:11px;box-shadow:3px 3px 0 var(--pri);white-space:nowrap}
+
+/* ========================================================================
+   DIZY — Micro-interactions (survol / clic) cohérentes avec l'identité
+   ======================================================================== */
+/* boutons primaires : la couleur s'approfondit au survol, flash au clic */
+.btn:not(.o):not(.d):hover{background:#ea4f12}
+.btn:not(.o):not(.d):active{background:var(--pri2)}
+/* boutons contour : se remplissent d'une teinte chaude ; boutons sombres : plus sombres */
+.btn.o:hover{background:var(--tint);color:var(--ink)}
+.btn.d:hover{background:#000}
+/* liens de navigation : fond chaud au survol (sauf l'onglet actif) */
+.pn a:not([aria-current=page]):hover,.lk:hover{background:var(--tint);color:var(--pk)}
+/* liens dans le contenu (articles) : soulignement qui se déploie */
+.prose a{position:relative;text-decoration:none}
+.prose a::after{content:"";position:absolute;inset-inline:0;bottom:0;height:2px;background:currentColor;border-radius:2px;transform:scaleX(0);transform-origin:left center;transition:transform .2s var(--ease)}
+[dir=rtl] .prose a::after{transform-origin:right center}
+.prose a:hover::after{transform:scaleX(1)}
+/* cartes produit : légère inclinaison en plus de l'élévation */
+.pc:hover{transform:translate(-3px,-3px) rotate(-.6deg)}
+/* pastilles / filtres cliquables : petit relief au survol */
+.pills button:hover,.pills a:hover{transform:translate(-1px,-1px)}
+/* bouton d'achat : petite pulsation de confirmation au clic */
+.pc .btn:active,.cta-big:active,.pbuy .btn:active{animation:tap .32s var(--ease)}
+@keyframes tap{0%{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}45%{transform:translate(-3px,-3px) scale(1.015);box-shadow:7px 7px 0 var(--ink)}100%{transform:translate(0);box-shadow:var(--sh-sm)}}
