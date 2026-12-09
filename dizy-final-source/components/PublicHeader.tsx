@@ -18,6 +18,13 @@ export function PublicHeader() {
   const [menu, setMenu] = useState(false);
   const [me, setMe] = useState<Me | null>(null);
   const [ready, setReady] = useState(false);
+  const [hq, setHq] = useState("");
+
+  function headerSearch(e: React.FormEvent) {
+    e.preventDefault();
+    const s = hq.trim();
+    router.push("/catalogue" + (s ? "?q=" + encodeURIComponent(s) : ""));
+  }
 
   useEffect(() => {
     let on = true;
@@ -61,6 +68,10 @@ export function PublicHeader() {
           ))}
         </nav>
         <div className="tools">
+          <form className="hdr-search" role="search" onSubmit={headerSearch}>
+            <svg viewBox="0 0 24 24" fill="none" strokeWidth="2" aria-hidden><circle cx="11" cy="11" r="7" /><path d="M21 21l-4-4" /></svg>
+            <input value={hq} onChange={(e) => setHq(e.target.value)} placeholder={lang === "ar" ? "ابحث…" : "Rechercher…"} aria-label={lang === "ar" ? "بحث" : "Rechercher"} />
+          </form>
           <div className="seg" role="group" aria-label="Langue / اللغة">
             <button aria-pressed={lang === "fr"} onClick={() => setLang("fr")}>FR</button>
             <button aria-pressed={lang === "ar"} onClick={() => setLang("ar")}>AR</button>

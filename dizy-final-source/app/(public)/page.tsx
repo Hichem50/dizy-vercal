@@ -24,6 +24,17 @@ export default function Home() {
     return () => { on = false; };
   }, []);
 
+  // Signature discrète : les filets se tracent à l'apparition (respecte reduced-motion via CSS).
+  useEffect(() => {
+    const els = document.querySelectorAll("[data-reveal]");
+    if (!els.length) return;
+    const io = new IntersectionObserver((ents) => {
+      ents.forEach((en) => { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } });
+    }, { threshold: 0.35 });
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+
   function search(e: React.FormEvent) {
     e.preventDefault();
     const params = new URLSearchParams();
@@ -119,7 +130,7 @@ export default function Home() {
 
       {/* Bande « vendre » — ouverte, sans boîte */}
       <section className="esell">
-        <div className="rt2"></div>
+        <div className="rt2" data-reveal></div>
         <div className="in">
           <div>
             <h2 className="kufi">{ar ? "بِع ما تصنعه، واحتفظ به كاملًا." : "Vendez vos créations. Gardez tout."}</h2>

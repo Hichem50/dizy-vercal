@@ -897,3 +897,31 @@ input[type=radio],input[type=checkbox]{accent-color:var(--pri)}
 
 /* neutralise category icon colours → editorial */
 .catg i{background:var(--stone)!important;color:var(--ink)!important}
+
+/* ======================= MOTION (restrained, editorial) ======================= */
+/* button press */
+.btn:active,.btn.o:active,.btn:not(.o):not(.d):active{transform:translateY(0);scale:.97}
+/* nav links — underline draws on hover / current */
+.pn a{position:relative}
+.pn a::after{content:"";position:absolute;inset-inline:2px;bottom:-5px;height:2px;background:var(--pri);transform:scaleX(0);transform-origin:right;transition:transform .25s var(--ease)}
+.pn a:hover::after,.pn a[aria-current=page]::after{transform:scaleX(1)}
+/* category index rows — name nudges toward its number */
+.eicell .nm{transition:transform .2s var(--ease)}
+.eicell:hover .nm{transform:translateX(4px)}
+.eicell:hover .n{color:var(--pri)}
+/* signature scroll reveal — the sell rule draws in */
+.esell .rt2{transform:scaleX(0);transform-origin:right;transition:transform .7s var(--ease)}
+.esell .rt2.in{transform:scaleX(1)}
+
+/* ======================= header search ======================= */
+.hdr-search{display:flex;align-items:center;gap:7px;border:1px solid var(--bd);border-radius:9px;padding:7px 11px;background:var(--card);min-width:150px;max-width:220px}
+.hdr-search svg{width:15px;height:15px;stroke:var(--mut);flex:none}
+.hdr-search input{border:0;background:transparent;min-height:auto;padding:0;font-size:13.5px;width:100%}
+.hdr-search input:focus{box-shadow:none;outline:0;border:0}
+@media(max-width:1024px){.hdr-search{display:none}}
+
+@media(prefers-reduced-motion:reduce){
+  .pn a::after,.eicell .nm,.esell .rt2{transition:none!important}
+  .esell .rt2{transform:scaleX(1)}
+  .btn:active{scale:1}
+}
