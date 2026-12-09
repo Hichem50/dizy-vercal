@@ -24,6 +24,7 @@ export function PublicFooter() {
           <div>
             <h3>{t.fVendors}</h3>
             <Link href="/register">{t.c2}</Link>
+            <Link href="/pricing">{lang === "ar" ? "الأسعار" : "Tarifs"}</Link>
             <Link href="/dashboard">{t.sell}</Link>
           </div>
           <div>

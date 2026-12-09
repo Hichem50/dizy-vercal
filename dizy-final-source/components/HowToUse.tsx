@@ -50,15 +50,15 @@ function Flow({ steps }: { steps: Step[] }) {
 export function HowToUse({ lang }: { lang: string }) {
   const ar = lang === "ar";
   const buy: Step[] = [
-    { t: ar ? "أنشئ حسابك" : "Créez un compte", s: ar ? "مجّانًا وبسرعة" : "Gratuit et rapide", icon: I.userPlus, motion: "m-greet", prop: I.sparkles, pc: "p-pop" },
+    { t: ar ? "أنشئ حسابك" : "Créez un compte", s: ar ? "مجّانًا وبسرعة" : "Gratuit et rapide", icon: I.userPlus, motion: "m-appear", prop: I.sparkles, pc: "p-pop" },
     { t: ar ? "تصفّح واختر" : "Parcourez", s: ar ? "آلاف المنتجات" : "Des milliers de produits", icon: I.grid, motion: "m-scan", prop: I.search, pc: "p-scan" },
-    { t: ar ? "ادفع بأمان" : "Payez en sécurité", s: ar ? "طرق دفع متعدّدة" : "Paiements variés", icon: I.wallet, motion: "m-reach", prop: I.coins, pc: "p-drop" },
+    { t: ar ? "ادفع بأمان" : "Payez en sécurité", s: ar ? "طرق دفع متعدّدة" : "Paiements variés", icon: I.wallet, motion: "m-pay", prop: I.coins, pc: "p-drop" },
     { t: ar ? "حمّل فورًا" : "Téléchargez", s: ar ? "بعد التأكيد" : "Après confirmation", icon: I.download, motion: "m-duck", prop: I.arrowDown, pc: "p-down" },
   ];
   const sell: Step[] = [
-    { t: ar ? "افتح متجرك" : "Ouvrez votre boutique", s: ar ? "مجّانًا في دقائق" : "Gratuit, en minutes", icon: I.store, motion: "m-greet", prop: I.store, pc: "p-pop" },
+    { t: ar ? "افتح متجرك" : "Ouvrez votre boutique", s: ar ? "مجّانًا في دقائق" : "Gratuit, en minutes", icon: I.store, motion: "m-open", prop: I.store, pc: "p-open" },
     { t: ar ? "أضف منتجاتك" : "Ajoutez vos produits", s: ar ? "صور ووصف وسعر" : "Photos, prix, fichier", icon: I.upload, motion: "m-reach", prop: I.arrowUp, pc: "p-up" },
-    { t: ar ? "بِع لجمهور أوسع" : "Vendez plus large", s: ar ? "اقترب من عملائك" : "Touchez vos clients", icon: I.trending, motion: "m-cheer", prop: I.trending, pc: "p-up" },
+    { t: ar ? "بِع لجمهور أوسع" : "Vendez plus large", s: ar ? "اقترب من عملائك" : "Touchez vos clients", icon: I.trending, motion: "m-grow", prop: I.trending, pc: "p-rise" },
     { t: ar ? "اسحب أرباحك" : "Retirez vos gains", s: ar ? "بسهولة وأمان" : "Simple et sûr", icon: I.coins, motion: "m-cheer", prop: I.coins, pc: "p-coins" },
   ];
 
