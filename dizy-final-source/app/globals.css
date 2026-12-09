@@ -974,3 +974,12 @@ input[type=radio],input[type=checkbox]{accent-color:var(--pri)}
 .ehero .acts{justify-content:center}
 .ehero .hsearch{margin-inline:auto;justify-content:center}
 .ehero .snips{justify-content:center}
+
+/* hero headline — Reem Kufi, green with moving light (shimmer), smaller to avoid diacritic overlap */
+.ehero h1{font-family:'Reem Kufi',sans-serif;font-size:clamp(38px,7.5vw,82px);line-height:1.12;
+  background:linear-gradient(105deg,#2d4b34 0%,#35573B 38%,#7fbf90 50%,#35573B 62%,#2d4b34 100%);background-size:230% 100%;
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
+  animation:hshine 5.5s linear infinite}
+@keyframes hshine{0%{background-position:200% 0}100%{background-position:-30% 0}}
+.ehero .lead-row{margin-top:30px}
+@media(prefers-reduced-motion:reduce){.ehero h1{animation:none;background-position:50% 0}}
