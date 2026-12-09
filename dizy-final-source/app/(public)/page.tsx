@@ -80,18 +80,54 @@ export default function Home() {
               <span>{ar ? "دفع محلّيّ آمن" : "Paiement local sécurisé"}</span>
             </div>
           </div>
-          <div className="efeat">
-            <div className="ix"><span>{ar ? "مُختار المحرّر" : "Choix de la rédaction"}</span><b>001</b></div>
-            <div className="th"><div className="sl"><i></i><i></i><i></i></div></div>
-            <div className="bd">
-              <h3 className="kufi">{ar ? "حزمة 40 شريحة — Business Plan" : "Pack 40 slides — Business Plan"}</h3>
-              <div className="by">@studio.annaba · {ar ? "متجر موثّق" : "boutique vérifiée"}</div>
-              <div className="row">
-                <div className="pr2">2,400 <span style={{ fontSize: 12, color: "var(--mut)", fontWeight: 500 }}>{ar ? "دج" : "DZD"}</span></div>
-                <div className="rt"><span className="s">★</span> 4.9 · 128</div>
-              </div>
+        </div>
+      </section>
+
+      {/* Comment ça marche — boucle à flèches (chaîne du marché) */}
+      <section className="eloop">
+        <div className="eloop-h">
+          <h2 className="kufi">{ar ? "كيف تعمل ديزي؟" : "Comment ça marche ?"}</h2>
+          <p>{ar ? "دورة واحدة تربط المبدع بالمشتري." : "Une boucle qui relie créateur et acheteur."}</p>
+        </div>
+        <div className="loop">
+          <div className="lnode">
+            <div className="circ"><span className="k">1</span>
+              <svg viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4" /><path d="M4 15v4a2 2 0 002 2h12a2 2 0 002-2v-4" /></svg>
             </div>
+            <b>{ar ? "يَنشُر المبدع" : "Le créateur publie"}</b>
+            <span className="d">{ar ? "يفتح متجره ويضيف منتجاته." : "Il ouvre sa boutique et ajoute ses produits."}</span>
           </div>
+          <div className="larrow"><svg viewBox="0 0 34 16"><path d="M34 8H5M12 2L5 8l7 6" stroke="currentColor" fill="none" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg></div>
+          <div className="lnode">
+            <div className="circ"><span className="k">2</span>
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4-4" /></svg>
+            </div>
+            <b>{ar ? "يكتشف المشتري" : "L'acheteur découvre"}</b>
+            <span className="d">{ar ? "يتصفّح ويجد ما يحتاج." : "Il parcourt et trouve ce qu'il cherche."}</span>
+          </div>
+          <div className="larrow"><svg viewBox="0 0 34 16"><path d="M34 8H5M12 2L5 8l7 6" stroke="currentColor" fill="none" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg></div>
+          <div className="lnode">
+            <div className="circ"><span className="k">3</span>
+              <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /><path d="M9 12l2 2 4-4" /></svg>
+            </div>
+            <b>{ar ? "بيع آمن" : "Vente sécurisée"}</b>
+            <span className="d">{ar ? "دفع محلّيّ وتسليم فوريّ." : "Paiement local, livraison instantanée."}</span>
+          </div>
+          <div className="larrow"><svg viewBox="0 0 34 16"><path d="M34 8H5M12 2L5 8l7 6" stroke="currentColor" fill="none" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg></div>
+          <div className="lnode">
+            <div className="circ"><span className="k">4</span>
+              <svg viewBox="0 0 24 24"><path d="M3 7h18v12H3z" /><path d="M16 12h3" /><path d="M3 7l3-4h12l3 4" /></svg>
+            </div>
+            <b>{ar ? "أرباح فوريّة" : "Gains rapides"}</b>
+            <span className="d">{ar ? "تُحوَّل خلال 48 ساعة." : "Versés sous 48 heures."}</span>
+          </div>
+        </div>
+        <div className="loopback" aria-hidden>
+          <svg viewBox="0 0 1000 46" preserveAspectRatio="none">
+            <path d="M60 2 C60 40, 200 44, 500 44 C800 44, 940 40, 940 2" fill="none" stroke="var(--pri)" strokeWidth="1.4" strokeDasharray="4 5" />
+            <path d="M932 12 L940 2 L948 12" fill="none" stroke="var(--pri)" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span className="cap">{ar ? "↺ وتستمرّ الحلقة" : "↺ et la boucle continue"}</span>
         </div>
       </section>
 
