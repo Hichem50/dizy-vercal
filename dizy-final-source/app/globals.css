@@ -1012,3 +1012,25 @@ input[type=radio],input[type=checkbox]{accent-color:var(--pri)}
 .price-tag{display:inline-flex;align-items:baseline;gap:5px;background:var(--tint);color:var(--ink);border:1px solid var(--pri);border-radius:12px;padding:8px 16px;box-shadow:none}
 .price-tag .v{color:var(--pri);font-size:27px;line-height:1;font-weight:800}
 .pc .pr{color:var(--ink);font-weight:800}
+
+/* ======================= account settings controls ======================= */
+.set-row{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:13px 0;border-bottom:1px solid var(--bd)}
+.set-row:last-of-type{border-bottom:0}
+.set-row>span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.set-row b{font-weight:600;font-size:14.5px;color:var(--ink)}
+.set-row small{font-size:12.5px;line-height:1.5}
+.segfs{display:inline-flex;border:1px solid var(--bd);border-radius:9px;overflow:hidden;flex:none}
+.segfs button{border:0;background:transparent;padding:8px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;color:var(--mut);transition:background .15s,color .15s}
+.segfs button:not(:last-child){border-inline-end:1px solid var(--bd)}
+.segfs button.on{background:var(--pri);color:#fff}
+.switch{width:46px;height:27px;border-radius:999px;border:1px solid var(--bd);background:var(--bg);position:relative;cursor:pointer;flex:none;transition:background .18s var(--ease),border-color .18s}
+.switch .knob{position:absolute;top:2px;left:2px;width:21px;height:21px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.28);transition:transform .18s var(--ease)}
+.switch.on{background:var(--pri);border-color:var(--pri)}
+.switch.on .knob{transform:translateX(19px)}
+[dir=rtl] .switch .knob{left:auto;right:2px}
+[dir=rtl] .switch.on .knob{transform:translateX(-19px)}
+@media(prefers-reduced-motion:reduce){.switch .knob{transition:none}}
+
+/* text-size preference (zoom whole content; px-based site) */
+html[data-fs=small] body{zoom:.94}
+html[data-fs=large] body{zoom:1.1}

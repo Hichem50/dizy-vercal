@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLang } from "@/components/LangProvider";
 import { SkeletonForm } from "@/components/Skeleton";
+import { AccountSettings } from "@/components/AccountSettings";
 import { IC } from "@/lib/icons";
 
 export default function AccountPage() {
@@ -14,6 +15,7 @@ export default function AccountPage() {
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
+  const [role, setRole] = useState("BUYER");
 
   const [pSaving, setPSaving] = useState(false);
   const [pMsg, setPMsg] = useState("");
@@ -37,6 +39,7 @@ export default function AccountPage() {
         setEmail(u.email || "");
         setFullName(u.fullName || "");
         setPhone(u.phone || "");
+        setRole(u.role || "BUYER");
         setState("ok");
       })
       .catch(() => { if (on) setState("auth"); });
@@ -110,6 +113,8 @@ export default function AccountPage() {
           <button className="btn" disabled={pwSaving} style={{ justifySelf: "start" }}>{pwSaving ? "…" : (ar ? "تغيير" : "Modifier")}</button>
         </form>
       </div>
+
+      <AccountSettings role={role} />
     </>
   );
 }

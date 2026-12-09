@@ -40,7 +40,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang={defaultLocale} dir={dir(defaultLocale)}>
-      <body><LangProvider>{children}<CookieConsent /></LangProvider></body>
+      <body>
+        <script dangerouslySetInnerHTML={{ __html: "try{var fs=localStorage.getItem('dizy_fs');if(fs&&fs!=='normal')document.documentElement.dataset.fs=fs;}catch(e){}" }} />
+        <LangProvider>{children}<CookieConsent /></LangProvider>
+      </body>
     </html>
   );
 }
