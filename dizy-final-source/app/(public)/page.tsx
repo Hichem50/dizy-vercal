@@ -4,7 +4,8 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLang } from "@/components/LangProvider";
-import { Dizo, DizoDefs } from "@/components/Dizo";
+import { DizoDefs } from "@/components/Dizo";
+import { HeroPlay } from "@/components/HeroPlay";
 import { HowToUse } from "@/components/HowToUse";
 import { FeaturedCarousel } from "@/components/FeaturedCarousel";
 import { CATS, PRODUCTS } from "@/lib/data";
@@ -66,7 +67,7 @@ export default function Home() {
             ))}
           </ul>
         </div>
-        <div className="hero-dizo"><Dizo /></div>
+        <HeroPlay />
       </section>
 
       <div className="marq" aria-hidden="true"><div><span>{marq}</span><span>{marq}</span></div></div>

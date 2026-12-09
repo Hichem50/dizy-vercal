@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useLang } from "@/components/LangProvider";
 import { Dizo } from "@/components/Dizo";
+import { Splat } from "@/components/Splat";
 
 function Ck() {
   return (
@@ -95,6 +96,8 @@ export default function PricingPage() {
   return (
     <div className="price-wrap">
       <section className="price-hero">
+        <Splat className="ph-star" color="var(--yellow)" spikes={12} size={78} label="دج" style={{ insetInlineStart: "2%", top: 18 }} />
+        <Splat className="ph-star b" color="var(--pinky)" spikes={10} size={54} style={{ insetInlineEnd: "4%", top: 46 }} />
         <span className="price-eyebrow"><Spark />{T.eyebrow}</span>
         <h1 className="price-display">{T.slogan}</h1>
         <p className="price-sub">{T.sub}</p>
