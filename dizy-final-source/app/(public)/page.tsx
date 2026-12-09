@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLang } from "@/components/LangProvider";
@@ -11,7 +11,16 @@ export default function Home() {
   const { lang, t } = useLang();
   const ar = lang === "ar";
   const router = useRouter();
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const [q, setQ] = useState("");
+
+  function glow(e: React.PointerEvent) {
+    const el = titleRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty("--mx", ((e.clientX - r.left) / r.width) * 100 + "%");
+    el.style.setProperty("--my", ((e.clientY - r.top) / r.height) * 100 + "%");
+  }
   const [cat, setCat] = useState(-1);
   const [stats, setStats] = useState<{ products: number; verifiedSellers: number; byCat: Record<string, number> } | null>(null);
 
@@ -47,10 +56,10 @@ export default function Home() {
   return (
     <>
       {/* Hero éditorial — type en vedette, pas de boîtes, pas de mascotte */}
-      <section className="ehero">
+      <section className="ehero" onPointerMove={glow}>
         <div className="grid">
           <div>
-            <h1 className="kufi">
+            <h1 className="kufi" ref={titleRef}>
               <span className="ln">{ar ? "حوّل مهاراتك" : "Transformez"}</span>
               <span className="ln">{ar ? "إلى دخلٍ حقيقيّ." : "vos talents en revenus."}</span>
             </h1>

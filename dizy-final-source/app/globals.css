@@ -983,3 +983,8 @@ input[type=radio],input[type=checkbox]{accent-color:var(--pri)}
 @keyframes hshine{0%{background-position:200% 0}100%{background-position:-30% 0}}
 .ehero .lead-row{margin-top:30px}
 @media(prefers-reduced-motion:reduce){.ehero h1{animation:none;background-position:50% 0}}
+
+/* hero headline — INK text with a green glint that follows the mouse */
+.ehero h1{animation:none;
+  background:radial-gradient(260px circle at var(--mx,42%) var(--my,40%), #5aa172 0%, #356b45 20%, rgba(21,18,12,0) 56%), linear-gradient(var(--ink),var(--ink));
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
