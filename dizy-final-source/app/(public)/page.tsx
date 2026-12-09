@@ -94,7 +94,7 @@ export default function Home() {
 
       {/* Comment ça marche — boucle à flèches (chaîne du marché) */}
       <section className="eloop">
-        <div className="eloop-h">
+        <div className="eloop-h" data-reveal>
           <h2 className="kufi">{ar ? "كيف تعمل ديزي؟" : "Comment ça marche ?"}</h2>
           <p>{ar ? "دورة واحدة تربط المبدع بالمشتري." : "Une boucle qui relie créateur et acheteur."}</p>
         </div>
@@ -152,7 +152,7 @@ export default function Home() {
       {/* Index des catégories — liste numérotée, pas de boîtes */}
       <section className="eindex">
         <h2>{t.cats}</h2>
-        <div className="eilist">
+        <div className="eilist" data-reveal>
           {CATS.map((c, i) => (
             <Link key={c.key} className="eicell" href={`/catalogue?cat=${i}`}>
               <span className="n">{String(i + 1).padStart(2, "0")}</span>

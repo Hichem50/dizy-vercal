@@ -988,3 +988,27 @@ input[type=radio],input[type=checkbox]{accent-color:var(--pri)}
 .ehero h1{animation:none;
   background:radial-gradient(260px circle at var(--mx,42%) var(--my,40%), #5aa172 0%, #356b45 20%, rgba(21,18,12,0) 56%), linear-gradient(var(--ink),var(--ink));
   -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+
+/* ---- account dropdown — playful spring + staggered items ---- */
+.acct.open .acct-menu{animation:menu-in .26s cubic-bezier(.34,1.5,.64,1)}
+@keyframes menu-in{0%{opacity:0;transform:translateY(-10px) scale(.95)}100%{opacity:1;transform:translateY(0) scale(1)}}
+.acct.open .acct-menu>*{animation:menu-item .22s var(--ease) both}
+.acct.open .acct-menu>*:nth-child(2){animation-delay:.03s}
+.acct.open .acct-menu>*:nth-child(3){animation-delay:.07s}
+.acct.open .acct-menu>*:nth-child(4){animation-delay:.11s}
+.acct.open .acct-menu>*:nth-child(5){animation-delay:.15s}
+@keyframes menu-item{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.acct.open .acct-menu,.acct.open .acct-menu>*{animation:none!important}}
+
+/* ---- draw-in rules (signature) above « كيف تعمل ديزي » and « الفئات » ---- */
+.eloop-h{border-top:0;position:relative}
+.eindex .eilist{border-top:0;position:relative}
+.eloop-h::before,.eindex .eilist::before{content:"";position:absolute;top:0;inset-inline:0;height:1px;background:var(--ink);transform:scaleX(0);transform-origin:right;transition:transform .7s var(--ease)}
+[dir=ltr] .eloop-h::before,[dir=ltr] .eindex .eilist::before{transform-origin:left}
+.eloop-h.in::before,.eindex .eilist.in::before{transform:scaleX(1)}
+@media(prefers-reduced-motion:reduce){.eloop-h::before,.eindex .eilist::before{transform:scaleX(1);transition:none}}
+
+/* ---- product price — decorated green-tint pill (no empty black frame) ---- */
+.price-tag{display:inline-flex;align-items:baseline;gap:5px;background:var(--tint);color:var(--ink);border:1px solid var(--pri);border-radius:12px;padding:8px 16px;box-shadow:none}
+.price-tag .v{color:var(--pri);font-size:27px;line-height:1;font-weight:800}
+.pc .pr{color:var(--ink);font-weight:800}
