@@ -966,3 +966,11 @@ input[type=radio],input[type=checkbox]{accent-color:var(--pri)}
 .ehero h1{font-size:clamp(46px,10.5vw,120px);line-height:.95}
 .ehero .lead{max-width:54ch}
 .ehero .lead-row{align-items:flex-start}
+
+/* hero — centered content */
+.ehero{text-align:center}
+.ehero .lead-row{flex-direction:column;align-items:center;gap:20px}
+.ehero .lead{margin:0 auto}
+.ehero .acts{justify-content:center}
+.ehero .hsearch{margin-inline:auto;justify-content:center}
+.ehero .snips{justify-content:center}
