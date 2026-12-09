@@ -755,3 +755,22 @@ svg.lu{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;str
 .splat-field{position:absolute;top:0;left:50%;transform:translateX(-50%);width:100vw;height:740px;pointer-events:none;z-index:-1}
 .splat-field .splat-wrap{position:absolute}
 @media(max-width:1240px){.splat-field{display:none}}
+
+/* ===== Cookie consent (identité Dizy) ===== */
+.cookie{position:fixed;z-index:1000;left:50%;bottom:16px;transform:translateX(-50%);width:min(700px,calc(100vw - 24px));background:var(--card);border:var(--nbw) solid var(--ink);border-radius:20px;box-shadow:var(--sh-lg);padding:16px 18px;display:flex;align-items:center;gap:16px;animation:cookie-in .35s var(--ease) both}
+.cookie-ic{flex:none;width:56px}
+.cookie-ic svg{filter:drop-shadow(4px 4px 0 var(--ink))}
+.cookie-tx{flex:1;min-width:0}
+.cookie-tx b{display:block;font-weight:900;font-size:16px;color:var(--ink);margin-bottom:3px}
+.cookie-tx p{margin:0;font-weight:600;font-size:13.5px;line-height:1.5;color:var(--body)}
+.cookie-tx a{color:var(--pk);font-weight:800;text-decoration:underline;text-underline-offset:2px}
+.cookie-act{flex:none;display:flex;gap:10px}
+.cookie-act .btn{min-width:96px;justify-content:center}
+@keyframes cookie-in{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
+@media(max-width:620px){
+  .cookie{flex-wrap:wrap;gap:12px;padding:14px}
+  .cookie-ic{width:46px}
+  .cookie-act{width:100%}
+  .cookie-act .btn{flex:1}
+}
+@media(prefers-reduced-motion:reduce){.cookie{animation:none}}
