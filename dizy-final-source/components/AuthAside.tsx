@@ -1,7 +1,6 @@
 "use client";
 
 import { useLang } from "@/components/LangProvider";
-import { Dizo } from "@/components/Dizo";
 
 /** Panneau latéral des pages d'auth — identité « Gumroad orange » + mascotte Dizo. */
 export function AuthAside() {
@@ -26,7 +25,6 @@ export function AuthAside() {
     <aside className="auth-aside">
       <div className="auth-aside-in">
         <div className="auth-brand"><b>Dizy<em>.</em></b></div>
-        <div className="auth-dizo"><Dizo size={134} /></div>
         <h2 className="auth-aside-h">
           {ar ? "كل ما هو رقمي، في مكان واحد." : "Tout le numérique, au même endroit."}
         </h2>

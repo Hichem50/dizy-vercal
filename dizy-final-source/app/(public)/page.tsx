@@ -4,16 +4,12 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLang } from "@/components/LangProvider";
-import { DizoDefs } from "@/components/Dizo";
-import { HeroPlay } from "@/components/HeroPlay";
-import { SplatField } from "@/components/SplatField";
-import { HowToUse } from "@/components/HowToUse";
 import { FeaturedCarousel } from "@/components/FeaturedCarousel";
-import { CATS, PRODUCTS } from "@/lib/data";
-import { IC } from "@/lib/icons";
+import { CATS } from "@/lib/data";
 
 export default function Home() {
   const { lang, t } = useLang();
+  const ar = lang === "ar";
   const router = useRouter();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState(-1);
@@ -27,9 +23,6 @@ export default function Home() {
       .catch(() => {});
     return () => { on = false; };
   }, []);
-  const trending = lang === "ar"
-    ? ["قوالب Notion", "لوحات تحكم", "خطوط عربية", "حزم أيقونات"]
-    : ["Templates Notion", "Dashboards", "Polices arabes", "Packs d'icônes"];
 
   function search(e: React.FormEvent) {
     e.preventDefault();
@@ -40,116 +33,107 @@ export default function Home() {
     router.push("/catalogue" + (qs ? "?" + qs : ""));
   }
 
-  const marq = lang === "ar"
-    ? "قوالب ✦ كتب رقمية ✦ أيقونات ✦ دورات ✦ تصاميم ✦ حسابات ✦ بطاقات هدايا ✦ أكواد ✦ موسيقى ✦ "
-    : "Templates ✦ E-books ✦ Icônes ✦ Cours ✦ Designs ✦ Comptes ✦ Cartes cadeaux ✦ Code ✦ Musique ✦ ";
-
   return (
     <>
-      <DizoDefs />
-      <SplatField />
-      <section className="hero">
-        <div className="txt">
-          <h1>{t.heroH}</h1>
-          <p>{t.heroP}</p>
-          <form className="hsearch" onSubmit={search}>
-            <select value={cat} onChange={(e) => setCat(Number(e.target.value))} aria-label={lang === "ar" ? "الفئة" : "Catégorie"}>
-              <option value={-1}>{lang === "ar" ? "الكل" : "Toutes"}</option>
-              {CATS.map((c, i) => <option key={c.key} value={i}>{lang === "ar" ? c.ar : c.fr}</option>)}
-            </select>
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={lang === "ar" ? "ابحث عن منتج أو متجر…" : "Chercher un produit, une boutique…"} />
-            <button className="btn" type="submit">{lang === "ar" ? "بحث" : "Chercher"}</button>
-          </form>
-          <div className="htags">
-            {trending.map((tg, i) => <Link key={i} href={`/catalogue?q=${encodeURIComponent(tg)}`}>{tg}</Link>)}
+      {/* Hero éditorial — type en vedette, pas de boîtes, pas de mascotte */}
+      <section className="ehero">
+        <div className="grid">
+          <div>
+            <h1 className="kufi">
+              <span className="ln">{ar ? "حوّل مهاراتك" : "Transformez"}</span>
+              <span className="ln">{ar ? "إلى دخلٍ حقيقيّ." : "vos talents en revenus."}</span>
+            </h1>
+            <div className="lead-row">
+              <p className="lead">
+                {ar
+                  ? "سوقٌ جزائريّ للمنتجات الرقمية — اعرض قوالبك وكتبك ودوراتك، وبِعها لجمهورٍ يبحث عنها، بتسليمٍ فوريّ وعمولةٍ صفر."
+                  : "La marketplace algérienne des produits numériques — vendez vos modèles, livres et cours à un public qui les cherche, livraison instantanée et zéro commission."}
+              </p>
+              <div className="acts">
+                <Link className="btn" href="/catalogue">{ar ? "تصفّح المنتجات" : "Explorer"}</Link>
+                <Link className="btn o" href="/register">{ar ? "افتح متجرك" : "Ouvrir ma boutique"}</Link>
+              </div>
+            </div>
+            <form className="hsearch" onSubmit={search} style={{ marginTop: 18 }}>
+              <select value={cat} onChange={(e) => setCat(Number(e.target.value))} aria-label={ar ? "الفئة" : "Catégorie"}>
+                <option value={-1}>{ar ? "كل الفئات" : "Toutes les catégories"}</option>
+                {CATS.map((c, i) => <option key={c.key} value={i}>{ar ? c.ar : c.fr}</option>)}
+              </select>
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={ar ? "ابحث عن منتج أو متجر…" : "Chercher un produit, une boutique…"} />
+              <button className="btn" type="submit">{ar ? "بحث" : "Chercher"}</button>
+            </form>
+            <div className="snips">
+              <span>{ar ? "تسليم فوريّ" : "Livraison instantanée"}</span>
+              <span>{ar ? "عمولة 0٪" : "0% commission"}</span>
+              <span>{ar ? "بائعون موثّقون" : "Vendeurs vérifiés"}</span>
+              <span>{ar ? "دفع محلّيّ آمن" : "Paiement local sécurisé"}</span>
+            </div>
           </div>
-          <ul className="trust">
-            {t.trust.map((s, i) => (
-              <li key={i}><svg className="i" viewBox="0 0 24 24"><path d={IC.check} /></svg>{s}</li>
-            ))}
-          </ul>
+          <div className="efeat">
+            <div className="ix"><span>{ar ? "مُختار المحرّر" : "Choix de la rédaction"}</span><b>001</b></div>
+            <div className="th"><div className="sl"><i></i><i></i><i></i></div></div>
+            <div className="bd">
+              <h3 className="kufi">{ar ? "حزمة 40 شريحة — Business Plan" : "Pack 40 slides — Business Plan"}</h3>
+              <div className="by">@studio.annaba · {ar ? "متجر موثّق" : "boutique vérifiée"}</div>
+              <div className="row">
+                <div className="pr2">2,400 <span style={{ fontSize: 12, color: "var(--mut)", fontWeight: 500 }}>{ar ? "دج" : "DZD"}</span></div>
+                <div className="rt"><span className="s">★</span> 4.9 · 128</div>
+              </div>
+            </div>
+          </div>
         </div>
-        <HeroPlay />
       </section>
 
-      <div className="marq" aria-hidden="true"><div><span>{marq}</span><span>{marq}</span></div></div>
-
       {stats && (stats.products > 0 || stats.verifiedSellers > 0) ? (
-        <section className="statband" aria-label={lang === "ar" ? "أرقام المنصة" : "Chiffres de la plateforme"}>
-          <div className="statb">
-            <b>{stats.products.toLocaleString(lang === "ar" ? "ar" : "fr")}</b>
-            <span>{lang === "ar" ? "منتج رقمي" : "produits"}</span>
-          </div>
-          <div className="statb">
-            <b>{stats.verifiedSellers.toLocaleString(lang === "ar" ? "ar" : "fr")}</b>
-            <span>{lang === "ar" ? "بائع موثّق" : "vendeurs vérifiés"}</span>
-          </div>
-          <div className="statb">
-            <b>{CATS.length.toLocaleString(lang === "ar" ? "ar" : "fr")}</b>
-            <span>{lang === "ar" ? "فئة" : "catégories"}</span>
-          </div>
-          <div className="statb">
-            <b>100%</b>
-            <span>{lang === "ar" ? "دفع محلي" : "paiement local"}</span>
-          </div>
+        <section className="statband" aria-label={ar ? "أرقام المنصة" : "Chiffres"}>
+          <div className="statb"><b>{stats.products.toLocaleString(ar ? "ar" : "fr")}</b><span>{ar ? "منتج رقمي" : "produits"}</span></div>
+          <div className="statb"><b>{stats.verifiedSellers.toLocaleString(ar ? "ar" : "fr")}</b><span>{ar ? "بائع موثّق" : "vendeurs vérifiés"}</span></div>
+          <div className="statb"><b>{CATS.length.toLocaleString(ar ? "ar" : "fr")}</b><span>{ar ? "فئة" : "catégories"}</span></div>
+          <div className="statb"><b>100%</b><span>{ar ? "دفع محلي" : "paiement local"}</span></div>
         </section>
       ) : null}
 
-      <HowToUse lang={lang} />
-
-      <section>
-        <div className="sec-h"><h2>{t.cats}</h2></div>
-        <div className="catg">
+      {/* Index des catégories — liste numérotée, pas de boîtes */}
+      <section className="eindex">
+        <h2>{t.cats}</h2>
+        <div className="eilist">
           {CATS.map((c, i) => (
-            <Link key={c.key} className="catt" href={`/catalogue?cat=${i}`}>
-              <i style={{ background: c.color }}>
-                <svg className="i" viewBox="0 0 24 24"><path d={IC[c.icon]} /></svg>
-              </i>
-              <span className="catt-b">
-                <span className="catt-n">{lang === "ar" ? c.ar : c.fr}</span>
-                {stats && stats.byCat[c.key] ? (
-                  <span className="catt-c">{stats.byCat[c.key]} {lang === "ar" ? "منتج" : stats.byCat[c.key] > 1 ? "produits" : "produit"}</span>
-                ) : null}
-              </span>
+            <Link key={c.key} className="eicell" href={`/catalogue?cat=${i}`}>
+              <span className="n">{String(i + 1).padStart(2, "0")}</span>
+              <span className="nm">{ar ? c.ar : c.fr}</span>
+              {stats && stats.byCat[c.key] ? <span className="ct">{stats.byCat[c.key]}</span> : null}
             </Link>
           ))}
         </div>
       </section>
 
+      {/* Produits mis en avant — seules cartes conservées */}
       <section>
-        <div className="sec-h"><h2>{t.feat}</h2><Link className="lk" href="/catalogue">{t.seeAll} →</Link></div>
+        <div className="sec-h" style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 16 }}>
+          <h2>{t.feat}</h2>
+          <Link className="lk" href="/catalogue">{t.seeAll}</Link>
+        </div>
         <FeaturedCarousel />
         <p className="note" style={{ marginTop: 10 }}>{t.sample}</p>
       </section>
 
-      <section className="band sell">
-        <h2>{lang === "ar" ? "هل لديك موهبة؟ حوّلها إلى دخل." : "Un talent ? Transformez-le en revenu."}</h2>
-        <p>{lang === "ar"
-          ? "افتح متجرك في دقائق، وأضف منتجاتك، وابدأ البيع لجمهور أوسع. تبقى أرباحك محفوظة في المنصّة إلى أن تسحبها — بأمان تامّ."
-          : "Ouvrez votre boutique en quelques minutes, ajoutez vos produits et vendez plus large. Vos gains restent protégés jusqu'au retrait."}</p>
-        <div className="feat">
-          <span className="chip">{lang === "ar" ? "بدون عمولة على المبيعات" : "Sans commission"}</span>
-          <span className="chip">{lang === "ar" ? "متجر موثّق" : "Boutique vérifiée"}</span>
-          <span className="chip">{lang === "ar" ? "سحب سهل للأرباح" : "Retrait facile"}</span>
+      {/* Bande « vendre » — ouverte, sans boîte */}
+      <section className="esell">
+        <div className="rt2"></div>
+        <div className="in">
+          <div>
+            <h2 className="kufi">{ar ? "بِع ما تصنعه، واحتفظ به كاملًا." : "Vendez vos créations. Gardez tout."}</h2>
+            <p>{ar
+              ? "افتح متجرك في دقائق، أضف منتجاتك، وابدأ البيع — دون أن نقتطع شيئًا من مبيعاتك."
+              : "Ouvrez votre boutique en minutes, ajoutez vos produits et vendez — sans que nous prenions rien sur vos ventes."}</p>
+            <Link className="btn" href="/register">{ar ? "افتح متجرك الآن" : "Ouvrir ma boutique"}</Link>
+          </div>
+          <div className="pts">
+            <div className="pt"><span className="n">0٪</span><div><b>{ar ? "عمولة صفر على مبيعاتك" : "Zéro commission"}</b><span>{ar ? "كلّ دينار تبيعه يبقى لك." : "Chaque dinar vendu vous revient."}</span></div></div>
+            <div className="pt"><span className="n">48h</span><div><b>{ar ? "تحويل أرباحك خلال 48 ساعة" : "Retrait sous 48 h"}</b><span>{ar ? "بسرعة وبلا تعقيد." : "Simple et rapide."}</span></div></div>
+            <div className="pt"><span className="n">★</span><div><b>{ar ? "متجر موثّق بشارة ديزي" : "Boutique vérifiée"}</b><span>{ar ? "ثقة أوضح مع المشتري." : "Plus de confiance côté acheteur."}</span></div></div>
+          </div>
         </div>
-        <Link className="btn d" href="/register">{lang === "ar" ? "افتح متجرك الآن" : "Ouvrir ma boutique"}</Link>
-      </section>
-
-      <section className="band buy">
-        <h2>{lang === "ar" ? "هل تشتري؟ أنت في أمان." : "Vous achetez ? Vous êtes protégé."}</h2>
-        <p>{lang === "ar"
-          ? "كلّ متجر مُراجَع من ديزي، وكلّ ملفّ يصلك فورًا بعد الدفع. وإن حدث خلل، فالمنصّة وسيط بينك وبين البائع — أموالك لا تضيع."
-          : "Chaque boutique est vérifiée, chaque fichier livré immédiatement après paiement. En cas de souci, Dizy fait l'intermédiaire — votre argent est protégé."}</p>
-        <div className="feat">
-          <span className="chip">{lang === "ar" ? "حماية المشتري" : "Protection acheteur"}</span>
-          <span className="chip">{lang === "ar" ? "تسليم فوري" : "Livraison instantanée"}</span>
-          <span className="chip">{lang === "ar" ? "اسأل البائع" : "Posez vos questions"}</span>
-        </div>
-      </section>
-
-      <section className="cta">
-        <div><h2>{t.ctaT}</h2><p>{t.ctaP}</p></div>
-        <Link className="btn" href="/register">{t.c2}</Link>
       </section>
     </>
   );

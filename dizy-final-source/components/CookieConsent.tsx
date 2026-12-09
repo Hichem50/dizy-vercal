@@ -4,7 +4,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLang } from "@/components/LangProvider";
-import { Dizo } from "@/components/Dizo";
 
 const KEY = "dizy_consent";
 
@@ -36,7 +35,6 @@ export function CookieConsent() {
 
   return (
     <div className="cookie" role="dialog" aria-label={ar ? "إشعار الكوكيز" : "Avis cookies"}>
-      <div className="cookie-ic" aria-hidden><Dizo size={56} /></div>
       <div className="cookie-tx">
         <b>{ar ? "نحترم خصوصيتك" : "On respecte ta vie privée"}</b>
         <p>
