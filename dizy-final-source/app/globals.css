@@ -58,7 +58,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 .acct-menu button.danger{color:#b42318}
 .acct-menu button.danger:hover{background:#fdece9;color:#b42318}
 /* layout bits */
-main.pm{padding-block:30px 52px;display:flex;flex-direction:column;gap:40px}
+main.pm{padding-block:30px 52px;display:flex;flex-direction:column;gap:40px;position:relative}
 .hero{background:var(--card);border:1px solid var(--bd);border-radius:24px;padding:clamp(28px,5vw,56px);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:28px;align-items:center;overflow:hidden;position:relative}
 .hero::before{content:"";position:absolute;inset:0;background:radial-gradient(420px 220px at 88% 8%,var(--tint),transparent 70%);pointer-events:none}
 .hero>*{position:relative}
@@ -750,3 +750,8 @@ svg.lu{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;str
 
 /* RTL: keep the price number rendering left-to-right (4 000, not reversed) */
 .plan-amt{direction:ltr;unicode-bidi:isolate}
+
+/* background splat field — big stars in the beige margin, OUTSIDE the hero, following the mouse */
+.splat-field{position:absolute;top:0;left:50%;transform:translateX(-50%);width:100vw;height:740px;pointer-events:none;z-index:-1}
+.splat-field .splat-wrap{position:absolute}
+@media(max-width:1240px){.splat-field{display:none}}

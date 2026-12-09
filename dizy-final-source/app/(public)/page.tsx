@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useLang } from "@/components/LangProvider";
 import { DizoDefs } from "@/components/Dizo";
 import { HeroPlay } from "@/components/HeroPlay";
+import { SplatField } from "@/components/SplatField";
 import { HowToUse } from "@/components/HowToUse";
 import { FeaturedCarousel } from "@/components/FeaturedCarousel";
 import { CATS, PRODUCTS } from "@/lib/data";
@@ -46,6 +47,7 @@ export default function Home() {
   return (
     <>
       <DizoDefs />
+      <SplatField />
       <section className="hero">
         <div className="txt">
           <h1>{t.heroH}</h1>
