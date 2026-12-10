@@ -32,10 +32,10 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 .brand small{display:block;font-size:10px;letter-spacing:.06em;color:var(--pk);font-weight:600}
 .pn{display:flex;gap:2px;flex-wrap:nowrap;flex:1 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 .pn::-webkit-scrollbar{display:none}
-.pn a,.lk{color:var(--body);padding:0 11px;min-height:44px;display:inline-flex;align-items:center;gap:6px;border-radius:10px;font-weight:500;white-space:nowrap}
+.pn a,.lk{color:var(--body);padding:0 8px;min-height:44px;display:inline-flex;align-items:center;gap:6px;border-radius:10px;font-weight:500;white-space:nowrap;flex:none}
 .pn a:hover,.lk:hover{color:var(--pk)}
 .pn a[aria-current=page]{color:var(--pk);background:var(--tint)}
-.tools{margin-inline-start:auto;display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.tools{margin-inline-start:auto;display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
 .ph .tools{flex:none}
 .seg{display:flex;border:1px solid var(--bd);border-radius:999px;overflow:hidden}
 .seg button{border:0;background:transparent;color:var(--body);font:inherit;font-weight:600;font-size:13px;padding:0 13px;min-height:40px;cursor:pointer}
@@ -914,11 +914,11 @@ input[type=radio],input[type=checkbox]{accent-color:var(--pri)}
 .esell .rt2.in{transform:scaleX(1)}
 
 /* ======================= header search ======================= */
-.hdr-search{display:flex;align-items:center;gap:7px;border:1px solid var(--bd);border-radius:9px;padding:7px 11px;background:var(--card);min-width:150px;max-width:220px}
+.hdr-search{display:flex;align-items:center;gap:6px;border:1px solid var(--bd);border-radius:9px;padding:6px 9px;background:var(--card);min-width:110px;max-width:170px}
 .hdr-search svg{width:15px;height:15px;stroke:var(--mut);flex:none}
 .hdr-search input{border:0;background:transparent;min-height:auto;padding:0;font-size:13.5px;width:100%}
 .hdr-search input:focus{box-shadow:none;outline:0;border:0}
-@media(max-width:1024px){.hdr-search{display:none}}
+@media(max-width:1180px){.hdr-search{display:none}}
 
 @media(prefers-reduced-motion:reduce){
   .pn a::after,.eicell .nm,.esell .rt2{transition:none!important}
