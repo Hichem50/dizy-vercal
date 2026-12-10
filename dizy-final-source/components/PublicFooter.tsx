@@ -17,6 +17,7 @@ export function PublicFooter() {
           <div>
             <h3>{t.fMarket}</h3>
             <Link href="/catalogue">{t.nav[1]}</Link>
+            <Link href="/how-it-works">{lang === "ar" ? "كيف تعمل ديزي" : "Comment ça marche"}</Link>
             <Link href="/blog">{lang === "ar" ? "المدوّنة" : "Blog"}</Link>
             <Link href="/library">{t.lib}</Link>
             <Link href="/help">{t.nav[2]}</Link>

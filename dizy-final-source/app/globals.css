@@ -1115,3 +1115,37 @@ html[data-fs=large] body{zoom:1.1}
 .rate-cm{flex:1;min-width:160px;font:inherit;border:1px solid var(--bd);border-radius:9px;padding:8px 10px;background:var(--card)}
 .sr-vz{display:inline-block;font-size:10.5px;font-weight:600;color:var(--mut);background:var(--stone);border-radius:999px;padding:1px 7px;margin-inline-start:4px}
 @media(prefers-reduced-motion:reduce){.revbar-ch{transition:none}}
+
+/* ===== Page « Comment ça marche » ===== */
+.hiw{display:flex;flex-direction:column;gap:14px}
+.hiw-hero{padding:46px 0 8px}
+.hiw-hero h1{font-size:clamp(34px,6vw,60px);line-height:1.03;margin:0}
+.hiw-lead{font-size:17px;color:var(--mut);line-height:1.75;margin:18px 0 0;max-width:60ch}
+.hiw-tracks{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:22px}
+.hiw-track{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:22px 22px 24px}
+.hiw-track-h{display:flex;flex-direction:column;gap:9px;margin-bottom:18px}
+.hiw-track-h h2{font-size:21px;margin:0}
+.hiw-badge{align-self:flex-start;font-size:12px;font-weight:700;color:var(--pri);background:var(--tint);border:1px solid var(--pri);border-radius:999px;padding:3px 12px}
+.hiw-badge.alt{background:var(--pri);color:#fff}
+.hiw-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:15px}
+.hiw-step{display:flex;gap:14px;align-items:flex-start}
+.hiw-step .n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--pri);color:#fff;font-weight:700;display:grid;place-items:center;font-size:14px;font-family:'Fraunces',serif}
+.hiw-step b{display:block;font-size:15px;font-family:'Reem Kufi',sans-serif;margin-bottom:2px}
+.hiw-step span{color:var(--mut);font-size:13.5px;line-height:1.55}
+.hiw-why{margin-top:28px}
+.hiw-why-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.hiw-why-item{border:1px solid var(--bd);border-radius:14px;padding:16px 16px 18px;background:var(--card)}
+.hiw-why-item b{display:block;font-size:15px;font-family:'Reem Kufi',sans-serif;margin-bottom:5px}
+.hiw-why-item span{color:var(--mut);font-size:13.5px;line-height:1.55}
+.hiw-cta{margin-top:32px;background:var(--pri);color:#fff;border-radius:18px;padding:40px 28px;text-align:center}
+.hiw-cta h2{color:#fff;font-size:clamp(22px,3.5vw,28px);margin:0}
+.hiw-cta p{color:rgba(255,255,255,.82);margin:10px 0 20px;font-size:15px}
+.hiw-cta-ac{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.hiw-cta .btn{background:#fff;color:var(--pri);border:0}
+.hiw-cta .btn.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.55)}
+.hiw-cta .btn.ghost:hover{background:rgba(255,255,255,.12)}
+/* révélation douce — le contenu reste visible si le JS ne tourne pas */
+@keyframes hiw-rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.hiw [data-reveal].in{animation:hiw-rise .6s var(--ease,cubic-bezier(.2,0,0,1)) both}
+@media(max-width:760px){.hiw-tracks{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.hiw [data-reveal].in{animation:none}}
