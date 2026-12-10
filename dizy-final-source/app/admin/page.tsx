@@ -10,7 +10,7 @@ import { SkeletonList } from "@/components/Skeleton";
 const A = {
   fr: {
     title: "Administration", sub: "Validation des boutiques, produits et paiements.",
-    tabs: ["Boutiques", "Produits", "Paiements", "Retraits", "Commandes", "Utilisateurs", "Réglages", "Support", "Questions", "Avis"],
+    tabs: ["Boutiques", "Produits", "Paiements", "Retraits", "Commandes", "Utilisateurs", "Réglages", "Support", "Questions", "Avis", "Messages"],
     pendingPayouts: "Demandes de retrait", cAccount: "Compte", payNow: "Marquer payé", refPrompt: "Référence du virement (facultatif) :",
     pouDone: "Retrait marqué comme payé.", pouPaid: "Payé", pouReq: "En attente", noPayouts: "Aucune demande de retrait.",
     cOwner: "Propriétaire", cStatus: "Statut", approveStore: "Approuver", suspendStore: "Suspendre", noStores: "Aucune boutique.",
@@ -50,7 +50,7 @@ const A = {
   },
   ar: {
     title: "لوحة الإدارة", sub: "مراجعة المتاجر والمنتجات والمدفوعات.",
-    tabs: ["المتاجر", "المنتجات", "المدفوعات", "السحوبات", "الطلبات", "المستخدمون", "الإعدادات", "الدعم", "الأسئلة", "التقييمات"],
+    tabs: ["المتاجر", "المنتجات", "المدفوعات", "السحوبات", "الطلبات", "المستخدمون", "الإعدادات", "الدعم", "الأسئلة", "التقييمات", "الرسائل"],
     pendingPayouts: "طلبات السحب", cAccount: "الحساب", payNow: "تحديد كمدفوع", refPrompt: "مرجع التحويل (اختياري):",
     pouDone: "تم تحديد السحب كمدفوع.", pouPaid: "مدفوع", pouReq: "قيد الانتظار", noPayouts: "لا توجد طلبات سحب.",
     cOwner: "المالك", cStatus: "الحالة", approveStore: "موافقة", suspendStore: "تعليق", noStores: "لا توجد متاجر.",
@@ -136,6 +136,7 @@ export default function Admin() {
   const [pouStatus, setPouStatus] = useState<"idle" | "loading" | "ok">("idle");
   const [strs, setStrs] = useState<Str[]>([]);
   const [arev, setArev] = useState<{ id: string; rating: number; comment: string | null; hidden: boolean; storeName: string | null; storeSlug: string | null; buyerName: string | null; createdAt: string }[]>([]);
+  const [acontact, setAcontact] = useState<{ id: string; name: string; email: string; message: string; read: boolean; createdAt: string }[]>([]);
   const [strStatus, setStrStatus] = useState<"idle" | "loading" | "ok">("idle");
   const [setg, setSetg] = useState<{ accounts: Record<string, { number: string; holder: string }>; note: string; subscriptionPrice: number } | null>(null);
   const [savingSetg, setSavingSetg] = useState(false);
@@ -246,6 +247,13 @@ export default function Admin() {
     const res = await fetch("/api/admin/reviews", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, hidden }) });
     if (res.ok) loadAdminReviews();
   }
+  const loadAdminContact = useCallback(() => {
+    fetch("/api/admin/contact").then((r) => (r.ok ? r.json() : { messages: [] })).then((d) => setAcontact(d.messages ?? [])).catch(() => {});
+  }, []);
+  async function markContactRead(id: string) {
+    const res = await fetch("/api/admin/contact", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+    if (res.ok) loadAdminContact();
+  }
 
   useEffect(() => { if (authed) loadStats(); }, [authed, tab, loadStats]);
   useEffect(() => { if (authed && tab === 7) loadSupport(); }, [authed, tab, loadSupport]);
@@ -258,6 +266,7 @@ export default function Admin() {
   useEffect(() => { if (authed && tab === 6 && !setg) fetch("/api/admin/settings").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && d.accounts) setSetg(d); }).catch(() => {}); }, [authed, tab, setg]);
   useEffect(() => { if (authed && tab === 8) loadAdminQuestions(); }, [authed, tab, loadAdminQuestions]);
   useEffect(() => { if (authed && tab === 9) loadAdminReviews(); }, [authed, tab, loadAdminReviews]);
+  useEffect(() => { if (authed && tab === 10) loadAdminContact(); }, [authed, tab, loadAdminContact]);
 
   // Lit le jeton Turnstile si le captcha est activé (widget présent dans le DOM).
   function captchaToken(): string {
@@ -822,6 +831,24 @@ export default function Admin() {
                     {rv.hidden ? (lang === "ar" ? "إظهار" : "Réafficher") : (lang === "ar" ? "إخفاء" : "Masquer")}
                   </button>
                   {rv.storeSlug ? <Link className="btn s o" href={`/boutique/${rv.storeSlug}`} target="_blank">{lang === "ar" ? "المتجر" : "Boutique"}</Link> : null}
+                </div>
+              </div>
+            ))}
+          </div>
+      )}
+      {tab === 10 && (
+        acontact.length === 0 ? empty(lang === "ar" ? "لا رسائل بعد" : "Aucun message")
+        : <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {acontact.map((m) => (
+              <div key={m.id} className="card" style={{ gap: 8, opacity: m.read ? 0.65 : 1 }}>
+                <div className="row" style={{ justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+                  <b>{m.name}</b>
+                  <span className="k" dir="ltr">{m.email}</span>
+                </div>
+                <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{m.message}</p>
+                <div className="row" style={{ gap: 8 }}>
+                  <a className="btn s" href={`mailto:${m.email}?subject=${encodeURIComponent((lang === "ar" ? "ردّ من ديزي" : "Réponse Dizy"))}`}>{lang === "ar" ? "ردّ بالإيميل" : "Répondre par email"}</a>
+                  {!m.read ? <button className="btn s o" onClick={() => markContactRead(m.id)}>{lang === "ar" ? "تحديد كمقروء" : "Marquer lu"}</button> : null}
                 </div>
               </div>
             ))}

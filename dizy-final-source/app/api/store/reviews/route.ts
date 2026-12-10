@@ -25,14 +25,14 @@ export async function GET() {
     const admin = createAdminClient();
     const { data } = await admin
       .from("store_reviews")
-      .select("id,rating,comment,seller_reply,hidden,created_at,users!inner(full_name)")
+      .select("id,rating,comment,seller_reply,verified,hidden,created_at,users!inner(full_name)")
       .eq("store_id", storeId)
       .order("created_at", { ascending: false })
       .limit(100);
 
     const reviews = (data ?? []).map((r: any) => ({
       id: r.id, rating: r.rating, comment: r.comment ?? null,
-      sellerReply: r.seller_reply ?? null, hidden: Boolean(r.hidden),
+      sellerReply: r.seller_reply ?? null, hidden: Boolean(r.hidden), verified: Boolean(r.verified),
       buyerName: firstName(r.users?.full_name) || null, createdAt: r.created_at,
     }));
     return NextResponse.json({ reviews });

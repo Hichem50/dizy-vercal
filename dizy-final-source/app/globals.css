@@ -1094,3 +1094,24 @@ html[data-fs=large] body{zoom:1.1}
 @media(prefers-reduced-motion:reduce){
   .sr-nudge,.sr-nudge .btn.sm{animation:none}
 }
+
+/* ===== Avis boutique — version compacte (sticker + tabulette) ===== */
+.rsticker{display:inline-flex;align-items:center;gap:5px;background:var(--tint);border:1px solid var(--pri);border-radius:999px;padding:3px 11px;font-weight:600;line-height:1}
+.rsticker .st{color:#d9a21b}
+.rsticker b{font-family:'Fraunces',serif;font-size:14px}
+.rsticker .c{color:var(--mut);font-size:12px;font-weight:400}
+.revtab{margin-top:14px;border:1px solid var(--bd);border-radius:14px;background:var(--card);overflow:hidden}
+.revbar{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;background:none;border:0;cursor:pointer;font:inherit;color:inherit;text-align:start}
+.revbar:hover{background:var(--tint)}
+.revbar-l{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.revbar-avg{font-family:'Fraunces',serif;font-size:16px}
+.revbar-t{font-weight:600;font-size:15px;margin-inline-start:4px}
+.st-dim{color:var(--bd)}
+.revbar-ch{color:var(--mut);font-size:18px;transition:transform .2s ease;flex:none}
+.revbar-ch.o{transform:rotate(180deg)}
+.revbody{border-top:1px solid var(--bd);padding:14px 16px;display:flex;flex-direction:column;gap:14px}
+.rate-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--tint);border-radius:12px;padding:10px 12px}
+.rate-lbl{font-weight:600;font-size:14px}
+.rate-cm{flex:1;min-width:160px;font:inherit;border:1px solid var(--bd);border-radius:9px;padding:8px 10px;background:var(--card)}
+.sr-vz{display:inline-block;font-size:10.5px;font-weight:600;color:var(--mut);background:var(--stone);border-radius:999px;padding:1px 7px;margin-inline-start:4px}
+@media(prefers-reduced-motion:reduce){.revbar-ch{transition:none}}

@@ -14,6 +14,7 @@ create table if not exists public.store_reviews (
   rating      integer not null check (rating between 1 and 5),
   comment     text,
   seller_reply text,
+  verified    boolean not null default false,  -- true = acheteur réel (badge « vérifié »)
   hidden      boolean not null default false,  -- modération admin
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now(),

@@ -7,7 +7,7 @@ import { useLang } from "@/components/LangProvider";
 import { Cover } from "@/components/Cover";
 import { ProductCard, type CardProduct } from "@/components/ProductCard";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
-import { StoreReviews } from "@/components/StoreReviews";
+import { StoreReviews, RatingSticker, type ReviewsData } from "@/components/StoreReviews";
 import { CATS } from "@/lib/data";
 
 function catIndexOf(key: string | null) {
@@ -23,6 +23,12 @@ export default function BoutiquePage() {
   const [state, setState] = useState<"loading" | "notfound" | "ok">("loading");
   const [store, setStore] = useState<Store | null>(null);
   const [products, setProducts] = useState<CardProduct[]>([]);
+  const [rev, setRev] = useState<ReviewsData | null>(null);
+
+  function loadRev() {
+    fetch(`/api/stores/${slug}/reviews`).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setRev(d); }).catch(() => {});
+  }
+  useEffect(loadRev, [slug]);
 
   useEffect(() => {
     let on = true;
@@ -86,6 +92,7 @@ export default function BoutiquePage() {
             </div>
             <div className="shop-meta">
               <span className="seller-badge"><span className="st">★</span> {lang === "ar" ? "بائع على ديزي" : "Vendeur sur Dizy"}</span>
+              {rev ? <RatingSticker average={rev.average} count={rev.count} /> : null}
               <span className="chip mu">{products.length} {lang === "ar" ? (products.length === 1 ? "منتج" : "منتجات") : (products.length === 1 ? "produit" : "produits")}</span>
               <span className="k" dir="ltr">dizy.store/boutique/{store.slug}</span>
             </div>
@@ -94,7 +101,7 @@ export default function BoutiquePage() {
         </div>
       </div>
 
-      <StoreReviews slug={store.slug} storeName={store.name} />
+      <StoreReviews slug={store.slug} data={rev} onReload={loadRev} />
 
       {products.length > 0 ? (
         <div className="grid">{products.map((p) => <ProductCard key={p.id} product={p} />)}</div>

@@ -44,8 +44,9 @@ export function PublicHeader() {
     router.refresh();
   }
 
+  // En-tête épuré : seulement l'essentiel. Blog / Aide / Contact / À propos sont dans le pied de page.
   const links: [string, string][] = [
-    ["/", t.nav[0]], ["/catalogue", t.nav[1]], ["/blog", lang === "ar" ? "المدوّنة" : "Blog"], ["/help", t.nav[2]], ["/contact", t.nav[3]], ["/about", t.nav[4]],
+    ["/", t.nav[0]], ["/catalogue", t.nav[1]],
   ];
   const libLabel = lang === "ar" ? "مكتبتي" : "Ma bibliothèque";
   const outLabel = lang === "ar" ? "خروج" : "Déconnexion";

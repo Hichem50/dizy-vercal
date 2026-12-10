@@ -21,7 +21,7 @@ export async function GET(_req: Request, { params }: { params: { slug: string } 
 
     const { data: rows } = await admin
       .from("store_reviews")
-      .select("id,rating,comment,seller_reply,created_at,buyer_id,users!inner(full_name)")
+      .select("id,rating,comment,seller_reply,verified,created_at,buyer_id,users!inner(full_name)")
       .eq("store_id", store.id)
       .eq("hidden", false)
       .order("created_at", { ascending: false })
@@ -32,20 +32,20 @@ export async function GET(_req: Request, { params }: { params: { slug: string } 
       rating: r.rating,
       comment: r.comment ?? null,
       sellerReply: r.seller_reply ?? null,
+      verified: Boolean(r.verified),
       buyerName: firstName(r.users?.full_name) || null,
       createdAt: r.created_at,
     }));
 
-    // Éligibilité (si connecté) : peut noter s'il a acheté et n'est pas le propriétaire.
+    // Éligibilité : tout utilisateur connecté (hors propriétaire) peut laisser une étoile ;
+    // le badge « acheteur vérifié » distingue ceux qui ont réellement acheté.
     let eligible = { loggedIn: false, isOwner: false, canReview: false, hasReviewed: false, mine: null as any };
     const user = await getCurrentUser();
     if (user) {
       const isOwner = user.id === store.ownerId;
-      const purchased = isOwner ? false : await hasPurchasedFromStore(user.id, store.id);
       const mineRow = (rows ?? []).find((r: any) => r.buyer_id === user.id);
       let mine = mineRow ? { rating: mineRow.rating, comment: mineRow.comment ?? "" } : null;
       if (!mine) {
-        // l'avis existant pourrait être masqué : on le récupère pour pré-remplir le formulaire
         const { data: own } = await admin
           .from("store_reviews")
           .select("rating,comment")
@@ -55,7 +55,7 @@ export async function GET(_req: Request, { params }: { params: { slug: string } 
       eligible = {
         loggedIn: true,
         isOwner,
-        canReview: purchased,
+        canReview: !isOwner,
         hasReviewed: Boolean(mine),
         mine,
       };
@@ -82,8 +82,8 @@ export async function POST(req: Request, { params }: { params: { slug: string } 
       return NextResponse.json({ error: "OWNER_CANNOT_REVIEW" }, { status: 403 });
     }
 
-    const purchased = await hasPurchasedFromStore(user.id, store.id);
-    if (!purchased) return NextResponse.json({ error: "NOT_A_BUYER" }, { status: 403 });
+    // Tout utilisateur connecté peut noter ; on marque « vérifié » s'il a réellement acheté.
+    const verified = await hasPurchasedFromStore(user.id, store.id);
 
     const body = await req.json().catch(() => null);
     const rating = Math.round(Number(body?.rating));
@@ -96,7 +96,7 @@ export async function POST(req: Request, { params }: { params: { slug: string } 
     const { error } = await admin
       .from("store_reviews")
       .upsert(
-        { store_id: store.id, buyer_id: user.id, rating, comment, updated_at: new Date().toISOString() },
+        { store_id: store.id, buyer_id: user.id, rating, comment, verified, updated_at: new Date().toISOString() },
         { onConflict: "store_id,buyer_id" },
       );
     if (error) return NextResponse.json({ error: "SAVE_FAILED", message: error.message }, { status: 500 });
