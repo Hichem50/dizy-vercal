@@ -23,7 +23,7 @@ h1,h2,h3,.disp{margin:0;line-height:1.05;letter-spacing:-.02em;font-family:"Bric
 .btn.s{min-height:36px;padding:0 14px;font-size:13px}
 .btn:disabled{opacity:.6;cursor:not-allowed}
 svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.logo{width:36px;height:36px;flex:none;display:block}
+.logo{width:36px;height:auto;flex:none;display:block}
 /* header */
 .ph{background:color-mix(in srgb,var(--card) 86%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:10}
 .ph .wrap{display:flex;align-items:center;gap:12px;padding-block:14px}
@@ -1036,13 +1036,13 @@ html[data-fs=small] body{zoom:.94}
 html[data-fs=large] body{zoom:1.1}
 
 /* ===== logo « étiquette » : léger balancement, comme suspendue par l'œillet ===== */
-.logo{transform-origin:73% 27%;animation:tag-sway 3.6s cubic-bezier(.45,0,.55,1) infinite}
+.logo{transform-origin:73% 0%;animation:tag-sway 3.8s cubic-bezier(.42,0,.58,1) infinite}
 @keyframes tag-sway{
-  0%,100%{transform:rotate(-3deg)}
-  50%{transform:rotate(3deg)}
+  0%,100%{transform:rotate(-4.5deg)}
+  50%{transform:rotate(4.5deg)}
 }
-/* au survol de la marque : un balancement un peu plus vivant + léger lift */
-.brand:hover .logo{animation-duration:1.9s;transform:scale(1.04)}
+/* au survol de la marque : le balancement s'accélère un peu */
+.brand:hover .logo{animation-duration:2.1s}
 /* variante figée (footer, zones denses) et respect du réglage système */
 .logo-still{animation:none;transform:none}
 @media(prefers-reduced-motion:reduce){
