@@ -40,6 +40,15 @@ export async function POST(req: Request) {
 
     // kind=media → bucket PUBLIC : l'URL publique est renvoyée pour affichage direct (catalogue, boutique).
     if (kind === "media") {
+      // Sécurité : le bucket public ne doit accepter que des images/vidéos.
+      // On refuse notamment SVG et HTML (script embarqué → XSS stocké servi depuis le domaine).
+      const MEDIA_OK = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif", "video/mp4", "video/webm"]);
+      if (!MEDIA_OK.has(file.type)) {
+        return NextResponse.json(
+          { error: "BAD_TYPE", message: "Type non autorisé : images (JPG, PNG, WebP, GIF, AVIF) ou vidéos (MP4, WebM) uniquement." },
+          { status: 400 },
+        );
+      }
       // Crée le bucket s'il n'existe pas, PUIS force public (au cas où il aurait été créé privé
       // auparavant — sinon getPublicUrl renvoie une URL qui répond 403 et l'image reste vide).
       await admin.storage.createBucket(MEDIA_BUCKET, { public: true });

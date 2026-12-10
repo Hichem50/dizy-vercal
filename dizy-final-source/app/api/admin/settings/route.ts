@@ -27,7 +27,7 @@ function normalizeAccounts(raw: any): { accounts: Record<Method, Account>; note:
 export async function GET() {
   const e = envError();
   if (e) return e;
-  if (!isAdmin()) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
+  if (!isAdmin()) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
   try {
     const admin = createAdminClient();
     const { data } = await admin
@@ -46,7 +46,7 @@ export async function GET() {
 export async function POST(req: Request) {
   const e = envError();
   if (e) return e;
-  if (!isAdmin()) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
+  if (!isAdmin()) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
   try {
     const body = await req.json().catch(() => null);
     const { accounts, note } = normalizeAccounts(body?.accounts ?? {});

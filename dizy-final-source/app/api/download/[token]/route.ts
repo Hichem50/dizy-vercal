@@ -23,6 +23,9 @@ export async function GET(_req: Request, { params }: { params: { token: string }
     if (!dt) return NextResponse.json({ error: "INVALID_TOKEN" }, { status: 404 });
     if (dt.buyer_id !== user.id) return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
     if (new Date(dt.expires_at).getTime() < Date.now()) return NextResponse.json({ error: "EXPIRED" }, { status: 410 });
+    // Plafond anti-abus : au-delà de N téléchargements, le jeton est épuisé.
+    const DL_MAX = 20;
+    if ((dt.used_count ?? 0) >= DL_MAX) return NextResponse.json({ error: "LIMIT_REACHED", message: "Limite de téléchargements atteinte." }, { status: 410 });
 
     const { data: item } = await admin.from("order_items").select("product_id").eq("id", dt.order_item_id).maybeSingle();
     if (!item) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });

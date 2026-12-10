@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser } from "@/lib/auth/session";
 import { storeBySlug } from "@/lib/server/store-reviews";
 import { envError, serverError } from "@/lib/server/http";
-import { hitLimit, sweep } from "@/lib/server/rate-limit";
+import { hitLimit, sweep } from "@/lib/server/rate-limit-db";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +24,7 @@ export async function POST(req: Request, { params }: { params: { slug: string } 
 
     // Anti-spam : 5 messages / 10 min par utilisateur et par boutique.
     sweep();
-    const limit = hitLimit("store-feedback:" + user.id + ":" + store.id, 5, 10 * 60_000, 10 * 60_000);
+    const limit = await hitLimit("store-feedback:" + user.id + ":" + store.id, 5, 10 * 60_000, 10 * 60_000);
     if (!limit.allowed) {
       return NextResponse.json({ error: "TOO_MANY", message: "Trop de messages. Réessayez plus tard." },
         { status: 429, headers: { "Retry-After": String(limit.retryAfter) } });

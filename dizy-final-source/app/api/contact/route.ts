@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { envError, serverError } from "@/lib/server/http";
-import { hitLimit, sweep } from "@/lib/server/rate-limit";
+import { hitLimit, sweep } from "@/lib/server/rate-limit-db";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   if (e) return e;
   try {
     sweep();
-    const limit = hitLimit("contact:" + ip(req), 5, 10 * 60_000, 10 * 60_000);
+    const limit = await hitLimit("contact:" + ip(req), 5, 10 * 60_000, 10 * 60_000);
     if (!limit.allowed) {
       return NextResponse.json({ error: "TOO_MANY", message: "Trop d'envois. Réessayez plus tard." },
         { status: 429, headers: { "Retry-After": String(limit.retryAfter) } });

@@ -11,7 +11,7 @@ export async function GET() {
   const e = envError();
   if (e) return e;
   try {
-    if (!isAdmin()) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
+    if (!isAdmin()) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
     const db = createAdminClient();
     const { data, error } = await db
       .from("stores")
@@ -48,7 +48,7 @@ export async function POST(req: Request) {
   const e = envError();
   if (e) return e;
   try {
-    if (!isAdmin()) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
+    if (!isAdmin()) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
     const body = await req.json().catch(() => null);
     const id = String(body?.id ?? "");
     const action = String(body?.action ?? "");

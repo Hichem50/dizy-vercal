@@ -5,7 +5,7 @@ import {
 } from "@/lib/server/admin-auth";
 import { verifyTotp, totpConfigured } from "@/lib/server/totp";
 import { consumeBackupCode } from "@/lib/server/admin-backup";
-import { hitLimit, resetLimit, sweep } from "@/lib/server/rate-limit";
+import { hitLimit, resetLimit, sweep } from "@/lib/server/rate-limit-db";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +29,7 @@ export async function POST(req: Request) {
   // Anti-force-brute sur le code 2FA aussi.
   sweep();
   const key = clientKey(req);
-  const limit = hitLimit(key, 5, 10 * 60_000, 10 * 60_000);
+  const limit = await hitLimit(key, 5, 10 * 60_000, 10 * 60_000);
   if (!limit.allowed) {
     return NextResponse.json(
       { error: "TOO_MANY_ATTEMPTS", message: "Trop de tentatives. Réessayez plus tard." },
@@ -47,7 +47,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "BAD_CODE" }, { status: 401 });
   }
 
-  resetLimit(key);
+  await resetLimit(key);
   const res = NextResponse.json({ ok: true });
   // Ouvre la session complète, ferme l'étape intermédiaire.
   res.cookies.set(ADMIN_COOKIE, createSessionToken(), {

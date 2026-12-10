@@ -11,7 +11,7 @@ export async function GET() {
   const e = envError();
   if (e) return e;
   try {
-    if (!isAdmin()) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
+    if (!isAdmin()) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
     const db = createAdminClient();
 
     const [users, sellers, stores, products, orders, subs] = await Promise.all([

@@ -5,7 +5,7 @@ import {
 } from "@/lib/server/admin-auth";
 import { totpConfigured } from "@/lib/server/totp";
 import { verifyCaptcha } from "@/lib/server/captcha";
-import { hitLimit, resetLimit, sweep } from "@/lib/server/rate-limit";
+import { hitLimit, resetLimit, sweep } from "@/lib/server/rate-limit-db";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +28,7 @@ export async function POST(req: Request) {
   // Anti-force-brute : 5 tentatives / 10 min, puis verrouillage 10 min.
   sweep();
   const key = clientKey(req);
-  const limit = hitLimit(key);
+  const limit = await hitLimit(key);
   if (!limit.allowed) {
     return NextResponse.json(
       { error: "TOO_MANY_ATTEMPTS", message: "Trop de tentatives. Réessayez plus tard." },
@@ -53,7 +53,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "BAD_PASSWORD" }, { status: 401 });
   }
 
-  resetLimit(key); // succès → on efface le compteur d'échecs
+  await resetLimit(key); // succès → on efface le compteur d'échecs
 
   // Si la 2FA (TOTP) est configurée : on n'ouvre PAS encore la session complète.
   // On pose un cookie intermédiaire (5 min) et on demande le code.
