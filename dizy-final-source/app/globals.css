@@ -1034,3 +1034,17 @@ input[type=radio],input[type=checkbox]{accent-color:var(--pri)}
 /* text-size preference (zoom whole content; px-based site) */
 html[data-fs=small] body{zoom:.94}
 html[data-fs=large] body{zoom:1.1}
+
+/* ===== logo « étiquette » : léger balancement, comme suspendue par l'œillet ===== */
+.logo{transform-origin:73% 27%;animation:tag-sway 3.6s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes tag-sway{
+  0%,100%{transform:rotate(-3deg)}
+  50%{transform:rotate(3deg)}
+}
+/* au survol de la marque : un balancement un peu plus vivant + léger lift */
+.brand:hover .logo{animation-duration:1.9s;transform:scale(1.04)}
+/* variante figée (footer, zones denses) et respect du réglage système */
+.logo-still{animation:none;transform:none}
+@media(prefers-reduced-motion:reduce){
+  .logo,.brand:hover .logo{animation:none;transform:none}
+}

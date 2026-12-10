@@ -11,7 +11,7 @@ export function PublicFooter() {
       <div className="wrap">
         <div className="cols">
           <div>
-            <Link className="brand" href="/"><Logo size={32} /><b>Dizy<em>.</em></b></Link>
+            <Link className="brand" href="/"><Logo size={32} still /><b>Dizy<em>.</em></b></Link>
             <p style={{ marginTop: 10 }}>{t.footD}</p>
           </div>
           <div>
