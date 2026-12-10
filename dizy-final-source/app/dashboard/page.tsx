@@ -10,6 +10,7 @@ import { NotifBell } from "@/components/NotifBell";
 import { MarkdownField } from "@/components/MarkdownField";
 import { SkeletonList } from "@/components/Skeleton";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { SellerStoreReviews } from "@/components/SellerStoreReviews";
 import { IC } from "@/lib/icons";
 import { CATS } from "@/lib/data";
 
@@ -674,7 +675,8 @@ export default function Dashboard() {
               </div>
             ))}</div>
           ) : <Empty h={t.noRev} p={t.noRevT} />}
-        </div></>;
+        </div>
+        <SellerStoreReviews onToast={flash} /></>;
       case "questions": return <><Head title={t.nav[8]} />
         <div className="card">
           {squestions.length > 0 ? (

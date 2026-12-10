@@ -7,6 +7,7 @@ import { useLang } from "@/components/LangProvider";
 import { Cover } from "@/components/Cover";
 import { ProductCard, type CardProduct } from "@/components/ProductCard";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { StoreReviews } from "@/components/StoreReviews";
 import { CATS } from "@/lib/data";
 
 function catIndexOf(key: string | null) {
@@ -92,6 +93,8 @@ export default function BoutiquePage() {
           </div>
         </div>
       </div>
+
+      <StoreReviews slug={store.slug} storeName={store.name} />
 
       {products.length > 0 ? (
         <div className="grid">{products.map((p) => <ProductCard key={p.id} product={p} />)}</div>

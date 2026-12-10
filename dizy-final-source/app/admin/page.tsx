@@ -10,7 +10,7 @@ import { SkeletonList } from "@/components/Skeleton";
 const A = {
   fr: {
     title: "Administration", sub: "Validation des boutiques, produits et paiements.",
-    tabs: ["Boutiques", "Produits", "Paiements", "Retraits", "Commandes", "Utilisateurs", "Réglages", "Support", "Questions"],
+    tabs: ["Boutiques", "Produits", "Paiements", "Retraits", "Commandes", "Utilisateurs", "Réglages", "Support", "Questions", "Avis"],
     pendingPayouts: "Demandes de retrait", cAccount: "Compte", payNow: "Marquer payé", refPrompt: "Référence du virement (facultatif) :",
     pouDone: "Retrait marqué comme payé.", pouPaid: "Payé", pouReq: "En attente", noPayouts: "Aucune demande de retrait.",
     cOwner: "Propriétaire", cStatus: "Statut", approveStore: "Approuver", suspendStore: "Suspendre", noStores: "Aucune boutique.",
@@ -50,7 +50,7 @@ const A = {
   },
   ar: {
     title: "لوحة الإدارة", sub: "مراجعة المتاجر والمنتجات والمدفوعات.",
-    tabs: ["المتاجر", "المنتجات", "المدفوعات", "السحوبات", "الطلبات", "المستخدمون", "الإعدادات", "الدعم", "الأسئلة"],
+    tabs: ["المتاجر", "المنتجات", "المدفوعات", "السحوبات", "الطلبات", "المستخدمون", "الإعدادات", "الدعم", "الأسئلة", "التقييمات"],
     pendingPayouts: "طلبات السحب", cAccount: "الحساب", payNow: "تحديد كمدفوع", refPrompt: "مرجع التحويل (اختياري):",
     pouDone: "تم تحديد السحب كمدفوع.", pouPaid: "مدفوع", pouReq: "قيد الانتظار", noPayouts: "لا توجد طلبات سحب.",
     cOwner: "المالك", cStatus: "الحالة", approveStore: "موافقة", suspendStore: "تعليق", noStores: "لا توجد متاجر.",
@@ -135,6 +135,7 @@ export default function Admin() {
   const [pous, setPous] = useState<Pou[]>([]);
   const [pouStatus, setPouStatus] = useState<"idle" | "loading" | "ok">("idle");
   const [strs, setStrs] = useState<Str[]>([]);
+  const [arev, setArev] = useState<{ id: string; rating: number; comment: string | null; hidden: boolean; storeName: string | null; storeSlug: string | null; buyerName: string | null; createdAt: string }[]>([]);
   const [strStatus, setStrStatus] = useState<"idle" | "loading" | "ok">("idle");
   const [setg, setSetg] = useState<{ accounts: Record<string, { number: string; holder: string }>; note: string; subscriptionPrice: number } | null>(null);
   const [savingSetg, setSavingSetg] = useState(false);
@@ -238,6 +239,13 @@ export default function Admin() {
     setSupStatus("loading");
     fetch("/api/admin/support").then((r) => (r.ok ? r.json() : { threads: [] })).then((d) => { setThreads(d.threads ?? []); setSupStatus("ok"); }).catch(() => setSupStatus("ok"));
   }, []);
+  const loadAdminReviews = useCallback(() => {
+    fetch("/api/admin/reviews").then((r) => (r.ok ? r.json() : { reviews: [] })).then((d) => setArev(d.reviews ?? [])).catch(() => {});
+  }, []);
+  async function toggleReviewHidden(id: string, hidden: boolean) {
+    const res = await fetch("/api/admin/reviews", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, hidden }) });
+    if (res.ok) loadAdminReviews();
+  }
 
   useEffect(() => { if (authed) loadStats(); }, [authed, tab, loadStats]);
   useEffect(() => { if (authed && tab === 7) loadSupport(); }, [authed, tab, loadSupport]);
@@ -249,6 +257,7 @@ export default function Admin() {
   useEffect(() => { if (authed && tab === 5) loadUsers(); }, [authed, tab, loadUsers]);
   useEffect(() => { if (authed && tab === 6 && !setg) fetch("/api/admin/settings").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && d.accounts) setSetg(d); }).catch(() => {}); }, [authed, tab, setg]);
   useEffect(() => { if (authed && tab === 8) loadAdminQuestions(); }, [authed, tab, loadAdminQuestions]);
+  useEffect(() => { if (authed && tab === 9) loadAdminReviews(); }, [authed, tab, loadAdminReviews]);
 
   // Lit le jeton Turnstile si le captcha est activé (widget présent dans le DOM).
   function captchaToken(): string {
@@ -798,6 +807,26 @@ export default function Admin() {
       )}
       {tab === 7 && <SupportTab />}
       {tab === 8 && <QuestionsAdminTab />}
+      {tab === 9 && (
+        arev.length === 0 ? empty(lang === "ar" ? "لا تقييمات متاجر بعد" : "Aucun avis de boutique")
+        : <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {arev.map((rv) => (
+              <div key={rv.id} className="card" style={{ gap: 8, opacity: rv.hidden ? 0.6 : 1 }}>
+                <div className="row" style={{ justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+                  <span style={{ color: "#d9a21b" }}>{"★".repeat(rv.rating)}<span style={{ color: "var(--bd)" }}>{"★".repeat(5 - rv.rating)}</span></span>
+                  <span className="k" style={{ fontSize: 13 }}>{rv.buyerName || "—"} · {rv.storeName || "—"}</span>
+                </div>
+                {rv.comment ? <p style={{ margin: 0 }}>{rv.comment}</p> : <span className="k">—</span>}
+                <div className="row" style={{ gap: 8 }}>
+                  <button className={"btn s" + (rv.hidden ? "" : " o")} onClick={() => toggleReviewHidden(rv.id, !rv.hidden)}>
+                    {rv.hidden ? (lang === "ar" ? "إظهار" : "Réafficher") : (lang === "ar" ? "إخفاء" : "Masquer")}
+                  </button>
+                  {rv.storeSlug ? <Link className="btn s o" href={`/boutique/${rv.storeSlug}`} target="_blank">{lang === "ar" ? "المتجر" : "Boutique"}</Link> : null}
+                </div>
+              </div>
+            ))}
+          </div>
+      )}
       {toast ? <div id="toast" className="on">{toast}</div> : null}
     </div>
   );
