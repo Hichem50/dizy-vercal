@@ -43,6 +43,10 @@ const A = {
     pass: "Mot de passe", enter: "Entrer", badPass: "Mot de passe incorrect.",
     tooMany: "Trop de tentatives. Réessayez dans quelques minutes.",
     notConfigured: "Mot de passe admin non configuré. Ajoutez la variable ADMIN_PASSWORD dans Vercel (Settings → Environment Variables), puis redéployez.",
+    username: "Nom d'utilisateur",
+    twofaTitle: "Vérification en deux étapes", twofaSub: "Entrez le code de votre application d'authentification (ou un code de secours).",
+    code: "Code", verify: "Vérifier", badCode: "Code incorrect ou expiré.",
+    captchaWait: "Validation anti-robot requise.",
   },
   ar: {
     title: "لوحة الإدارة", sub: "مراجعة المتاجر والمنتجات والمدفوعات.",
@@ -79,8 +83,16 @@ const A = {
     pass: "كلمة السرّ", enter: "دخول", badPass: "كلمة السرّ غير صحيحة.",
     tooMany: "محاولات كثيرة. أعد المحاولة بعد دقائق.",
     notConfigured: "كلمة سرّ الأدمن غير مضبوطة. أضف المتغيّر ADMIN_PASSWORD في Vercel (Settings → Environment Variables) ثم أعد النشر.",
+    username: "اسم المستخدم",
+    twofaTitle: "تحقّق بخطوتين", twofaSub: "أدخل الرمز من تطبيق المصادقة (أو رمزًا احتياطيًّا).",
+    code: "الرمز", verify: "تحقّق", badCode: "رمز غير صحيح أو منتهٍ.",
+    captchaWait: "يلزم التحقّق من أنّك لست روبوتًا.",
   },
 };
+
+// Activés par variables d'environnement publiques (sinon masqués, rien ne casse).
+const CAPTCHA_SITEKEY = process.env.NEXT_PUBLIC_TURNSTILE_SITEKEY || "";
+const HAS_USERNAME = process.env.NEXT_PUBLIC_ADMIN_HAS_USERNAME === "1";
 
 type P = { id: string; title: string; price: number; storeName: string | null; storeId?: string | null; catKey?: string | null; description?: string | null; previewUrls?: string[]; videoUrl?: string | null; fileUrl?: string | null; fileIsExternal?: boolean; hasFile?: boolean };
 type Pay = { id: string; method: string; reference: string; amount: number; storeName: string | null; receiptUrl?: string | null };
@@ -99,6 +111,9 @@ export default function Admin() {
   const [authed, setAuthed] = useState<null | boolean>(null);
   const [configured, setConfigured] = useState(true);
   const [pwd, setPwd] = useState("");
+  const [uname, setUname] = useState("");
+  const [stage, setStage] = useState<"pw" | "2fa">("pw");
+  const [code, setCode] = useState("");
   const [loginErr, setLoginErr] = useState("");
 
   const [tab, setTab] = useState(0);
@@ -132,6 +147,17 @@ export default function Admin() {
       .then((d) => { setAuthed(Boolean(d.admin)); setConfigured(Boolean(d.configured)); })
       .catch(() => setAuthed(false));
   }, []);
+
+  // Charge le script Turnstile une seule fois si le captcha est activé.
+  useEffect(() => {
+    if (!CAPTCHA_SITEKEY || authed === true) return;
+    if (document.getElementById("cf-turnstile-script")) return;
+    const s = document.createElement("script");
+    s.id = "cf-turnstile-script";
+    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
+    s.async = true; s.defer = true;
+    document.head.appendChild(s);
+  }, [authed]);
 
   const load = useCallback(() => {
     setListStatus("loading");
@@ -224,23 +250,58 @@ export default function Admin() {
   useEffect(() => { if (authed && tab === 6 && !setg) fetch("/api/admin/settings").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && d.accounts) setSetg(d); }).catch(() => {}); }, [authed, tab, setg]);
   useEffect(() => { if (authed && tab === 8) loadAdminQuestions(); }, [authed, tab, loadAdminQuestions]);
 
+  // Lit le jeton Turnstile si le captcha est activé (widget présent dans le DOM).
+  function captchaToken(): string {
+    if (typeof document === "undefined") return "";
+    const el = document.querySelector('[name="cf-turnstile-response"]') as HTMLInputElement | null;
+    return el?.value ?? "";
+  }
+
   async function login(e: React.FormEvent) {
     e.preventDefault();
     setLoginErr("");
+    const captcha = captchaToken();
+    if (CAPTCHA_SITEKEY && !captcha) { setLoginErr(t.captchaWait); return; }
     const res = await fetch("/api/admin/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password: pwd }),
+      body: JSON.stringify({ username: uname, password: pwd, captcha }),
     });
-    if (res.ok) { setAuthed(true); setPwd(""); }
+    if (res.ok) {
+      const d = await res.json().catch(() => ({}));
+      setPwd("");
+      if (d.need2fa) { setStage("2fa"); setCode(""); }
+      else setAuthed(true);
+    }
     else if (res.status === 500) { setConfigured(false); }
     else if (res.status === 429) { setLoginErr(t.tooMany); }
+    else if (res.status === 400) { setLoginErr(t.captchaWait); }
     else { setLoginErr(t.badPass); }
+  }
+
+  async function verify2fa(e: React.FormEvent) {
+    e.preventDefault();
+    setLoginErr("");
+    const res = await fetch("/api/admin/2fa", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code }),
+    });
+    if (res.ok) { setAuthed(true); setCode(""); }
+    else if (res.status === 429) { setLoginErr(t.tooMany); }
+    else if (res.status === 401 && stage === "2fa") {
+      // soit code faux, soit pré-session expirée
+      const d = await res.json().catch(() => ({}));
+      if (d.error === "NO_PREAUTH") { setStage("pw"); setLoginErr(t.tooMany); }
+      else setLoginErr(t.badCode);
+    }
+    else { setLoginErr(t.badCode); }
   }
 
   async function logout() {
     await fetch("/api/admin/login", { method: "DELETE" });
     setAuthed(false);
+    setStage("pw");
   }
 
   async function act(id: string, action: "approve" | "reject") {
@@ -344,14 +405,34 @@ export default function Admin() {
           <Link className="brand" href="/"><Logo /><span><b>Dizy<em>.</em></b><small>ADMIN</small></span></Link>
           {langSeg}
         </div>
-        <h1 style={{ fontSize: 22 }}>{t.loginTitle}</h1>
-        <p className="k" style={{ marginTop: 4 }}>{t.loginSub}</p>
+        <h1 style={{ fontSize: 22 }}>{stage === "2fa" ? t.twofaTitle : t.loginTitle}</h1>
+        <p className="k" style={{ marginTop: 4 }}>{stage === "2fa" ? t.twofaSub : t.loginSub}</p>
         {!configured ? (
           <p className="err" style={{ marginTop: 16 }}>{t.notConfigured}</p>
+        ) : stage === "2fa" ? (
+          <form className="col" onSubmit={verify2fa}>
+            {loginErr ? <p className="err">{loginErr}</p> : null}
+            <label>{t.code}
+              <input
+                type="text" inputMode="numeric" autoComplete="one-time-code"
+                value={code} onChange={(e) => setCode(e.target.value)} required autoFocus
+                maxLength={14} style={{ letterSpacing: 2 }}
+              />
+            </label>
+            <button className="btn" type="submit">{t.verify}</button>
+          </form>
         ) : (
           <form className="col" onSubmit={login}>
             {loginErr ? <p className="err">{loginErr}</p> : null}
-            <label>{t.pass}<input type="password" value={pwd} onChange={(e) => setPwd(e.target.value)} required autoFocus /></label>
+            {HAS_USERNAME ? (
+              <label>{t.username}
+                <input type="text" autoComplete="username" value={uname} onChange={(e) => setUname(e.target.value)} required autoFocus />
+              </label>
+            ) : null}
+            <label>{t.pass}
+              <input type="password" value={pwd} onChange={(e) => setPwd(e.target.value)} required autoFocus={!HAS_USERNAME} />
+            </label>
+            {CAPTCHA_SITEKEY ? <div className="cf-turnstile" data-sitekey={CAPTCHA_SITEKEY} data-theme="light" style={{ marginTop: 4 }} /> : null}
             <button className="btn" type="submit" disabled={authed === null}>{t.enter}</button>
           </form>
         )}

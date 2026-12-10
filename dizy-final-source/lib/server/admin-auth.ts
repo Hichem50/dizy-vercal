@@ -10,7 +10,9 @@ import { cookies } from "next/headers";
 import crypto from "crypto";
 
 export const ADMIN_COOKIE = "dizy_admin";
-const TTL_MS = 8 * 60 * 60 * 1000; // 8 heures
+export const ADMIN_PRE_COOKIE = "dizy_admin_pre"; // étape 1 franchie (mot de passe OK), en attente de la 2FA
+const TTL_MS = 8 * 60 * 60 * 1000; // 8 heures (session complète)
+const PRE_TTL_MS = 5 * 60 * 1000; // 5 minutes pour saisir le code 2FA
 
 export function isAdminConfigured(): boolean {
   return Boolean(process.env.ADMIN_PASSWORD);
@@ -63,4 +65,35 @@ function verifySessionToken(tok: string | undefined): boolean {
 export function isAdmin(): boolean {
   if (!process.env.ADMIN_PASSWORD) return false;
   return verifySessionToken(cookies().get(ADMIN_COOKIE)?.value);
+}
+
+// ----- Étape intermédiaire : mot de passe franchi, 2FA en attente -----
+// Jeton pré-authentifié, courte durée, marqué « pre » pour qu'il ne puisse
+// jamais servir de session complète.
+export function createPreToken(): string {
+  const issued = Date.now().toString();
+  const sig = crypto.createHmac("sha256", sessionSecret()).update("pre:" + issued).digest("hex");
+  return `p1.${issued}.${sig}`;
+}
+
+export function verifyPreToken(tok: string | undefined): boolean {
+  if (!tok) return false;
+  const parts = tok.split(".");
+  if (parts.length !== 3 || parts[0] !== "p1") return false;
+  const [, issued, sig] = parts;
+  const issuedMs = Number(issued);
+  if (!Number.isFinite(issuedMs) || Date.now() - issuedMs > PRE_TTL_MS) return false;
+  const expected = crypto.createHmac("sha256", sessionSecret()).update("pre:" + issued).digest("hex");
+  if (expected.length !== sig.length) return false;
+  try {
+    return crypto.timingSafeEqual(Buffer.from(sig, "hex"), Buffer.from(expected, "hex"));
+  } catch {
+    return false;
+  }
+}
+
+// Vrai si l'étape 1 (mot de passe) est franchie, d'après le cookie intermédiaire.
+export function hasPreAuth(): boolean {
+  if (!process.env.ADMIN_PASSWORD) return false;
+  return verifyPreToken(cookies().get(ADMIN_PRE_COOKIE)?.value);
 }
