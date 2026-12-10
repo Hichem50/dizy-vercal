@@ -5,7 +5,7 @@ import { envError, serverError } from "@/lib/server/http";
 
 export const dynamic = "force-dynamic";
 
-const METHODS = ["CCP", "BARIDIMOB", "RIP", "REDOTPAY"] as const;
+const METHODS = ["BARIDIMOB", "RIP", "REDOTPAY"] as const;
 type Method = (typeof METHODS)[number];
 type Account = { number: string; holder: string };
 

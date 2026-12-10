@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     default: "Dizy — Marketplace de produits numériques",
     template: "%s · Dizy",
   },
-  description: "Achetez et vendez des produits numériques en Algérie : modèles, e-books, cours, icônes et plus. Paiement local (CCP, BaridiMob, RIP).",
+  description: "Achetez et vendez des produits numériques en Algérie : modèles, e-books, cours, icônes et plus. Paiement local (BaridiMob, RIP).",
   keywords: ["produits numériques", "Algérie", "marketplace", "منتجات رقمية", "الجزائر", "dizy"],
   applicationName: "Dizy",
   openGraph: {

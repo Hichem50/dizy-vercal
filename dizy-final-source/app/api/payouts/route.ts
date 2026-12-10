@@ -7,7 +7,7 @@ import { MIN_WITHDRAWAL } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
-const METHODS = ["CCP", "BARIDIMOB", "RIP", "REDOTPAY"];
+const METHODS = ["BARIDIMOB", "RIP", "REDOTPAY"];
 
 // POST /api/payouts → le vendeur demande un retrait { amount, method, accountInfo }.
 export async function POST(req: Request) {

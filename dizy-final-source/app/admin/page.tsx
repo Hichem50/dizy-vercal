@@ -26,7 +26,7 @@ const A = {
     pendingStores: "Boutiques en attente", pendingProducts: "Produits en attente", pendingPay: "Paiements à confirmer",
     none: "Rien en attente pour le moment.", settings: "Comptes de réception et prix",
     priceLbl: "Prix de l'abonnement annuel (DZD)", save: "Enregistrer", saved: "Réglages enregistrés.",
-    accounts: "Comptes de réception (RIP / CCP / RedotPay)", site: "Voir le site",
+    accounts: "Comptes de réception (RIP / BaridiMob / RedotPay)", site: "Voir le site",
     accHint: "Ces comptes s'affichent à l'acheteur sur la page produit. Vérifiez chaque chiffre.",
     accNumber: "Numéro du compte", accHolder: "Nom du titulaire", accNote: "Note / instructions pour l'acheteur (optionnel)",
     cProd: "Produit", cStore: "Boutique", cPrice: "Prix",
@@ -62,7 +62,7 @@ const A = {
     pendingStores: "متاجر قيد المراجعة", pendingProducts: "منتجات قيد المراجعة", pendingPay: "مدفوعات للتأكيد",
     none: "لا شيء قيد الانتظار حاليًا.", settings: "حسابات الاستلام والسعر",
     priceLbl: "سعر الاشتراك السنوي (د.ج)", save: "حفظ", saved: "تم حفظ الإعدادات.",
-    accounts: "حسابات الاستلام (RIP / CCP / RedotPay)", site: "عرض الموقع",
+    accounts: "حسابات الاستلام (RIP / BaridiMob / RedotPay)", site: "عرض الموقع",
     accHint: "تظهر هذه الحسابات للمشتري في صفحة المنتج. تحقّق من كل رقم جيدًا.",
     accNumber: "رقم الحساب", accHolder: "اسم صاحب الحساب", accNote: "ملاحظة / تعليمات للمشتري (اختياري)",
     cProd: "المنتج", cStore: "المتجر", cPrice: "السعر",
@@ -686,7 +686,7 @@ export default function Admin() {
           <form className="card col" style={{ maxWidth: 640 }} onSubmit={async (e) => {
             e.preventDefault();
             const f = new FormData(e.currentTarget);
-            const meth = ["CCP", "BARIDIMOB", "RIP", "REDOTPAY"] as const;
+            const meth = ["BARIDIMOB", "RIP", "REDOTPAY"] as const;
             const accounts: Record<string, { number: string; holder: string }> = {};
             for (const k of meth) accounts[k] = { number: String(f.get(k + "_n") || ""), holder: String(f.get(k + "_h") || "") };
             const note = String(f.get("note") || "");
@@ -703,7 +703,7 @@ export default function Admin() {
             <label>{t.priceLbl}<input name="price" type="number" defaultValue={setg.subscriptionPrice} inputMode="numeric" /></label>
             <h3 style={{ fontSize: 15, margin: "4px 0 0" }}>{t.accounts}</h3>
             <p className="note" style={{ margin: 0 }}>{t.accHint}</p>
-            {([["CCP", "CCP"], ["BARIDIMOB", "BaridiMob"], ["RIP", "RIP"], ["REDOTPAY", "RedotPay"]] as const).map(([key, label]) => (
+            {([["BARIDIMOB", "BaridiMob"], ["RIP", "RIP"], ["REDOTPAY", "RedotPay"]] as const).map(([key, label]) => (
               <div key={key} className="card" style={{ gap: 10, padding: 14 }}>
                 <b style={{ fontSize: 14 }}>{label}</b>
                 <label>{t.accNumber}<input name={key + "_n"} dir="ltr" defaultValue={setg.accounts?.[key]?.number || ""} /></label>

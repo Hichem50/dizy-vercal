@@ -2,7 +2,7 @@
 
 import { useLang } from "@/components/LangProvider";
 
-const METHODS = ["CCP", "BaridiMob", "RIP", "RedotPay"];
+const METHODS = ["BaridiMob", "RIP", "RedotPay"];
 
 // Méthodes de paiement locales acceptées — libellés clairs (pas de faux logos de marque).
 export function PaymentBadges({ label = true }: { label?: boolean }) {

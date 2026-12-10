@@ -4,7 +4,7 @@ import { useLang } from "@/components/LangProvider";
 
 const SECTIONS = {
   fr: [
-    ["Notre mission", "Dizy est née d'une idée simple : permettre à chaque créateur algérien de vendre ses produits numériques, et à chaque utilisateur d'acheter en toute confiance — en dinar, avec les moyens de paiement qu'il connaît (CCP, BaridiMob, RIP). Nous supprimons les barrières entre le créateur et l'acheteur local."],
+    ["Notre mission", "Dizy est née d'une idée simple : permettre à chaque créateur algérien de vendre ses produits numériques, et à chaque utilisateur d'acheter en toute confiance — en dinar, avec les moyens de paiement qu'il connaît (BaridiMob, RIP). Nous supprimons les barrières entre le créateur et l'acheteur local."],
     ["Pourquoi Dizy", "Les plateformes mondiales ne conviennent pas toujours à l'Algérie : paiement compliqué, devise étrangère, confiance limitée. Dizy répond à cela par un paiement 100 % local, une validation de chaque boutique et de chaque produit, et une livraison sécurisée du fichier ou du lien après confirmation du paiement."],
     ["Pour les acheteurs", "Parcourez des produits numériques variés — modèles, e-books, icônes, polices, kits UI, cours… — payez localement, et recevez votre produit dès la confirmation. Chaque vendeur est vérifié par notre équipe, et les boutiques vérifiées affichent un badge clair."],
     ["Pour les vendeurs", "Ouvrez votre boutique en quelques minutes, publiez vos produits, choisissez le mode de livraison (fichier ou lien externe) et retirez vos revenus localement via une simple demande. Nous nous occupons de la vitrine et de la confiance ; vous vous occupez de créer."],
@@ -12,7 +12,7 @@ const SECTIONS = {
     ["Notre vision", "Faire de Dizy la première destination des produits numériques en Algérie — une plateforme où le talent algérien se monétise, en dinar, et avec dignité."],
   ],
   ar: [
-    ["مهمّتنا", "وُلدت Dizy من فكرة بسيطة: أن يبيع كلّ مبدع جزائريّ منتجاته الرقمية، وأن يشتري كلّ مستخدم بثقة — بالدينار، وبوسائل الدفع التي يعرفها (CCP، BaridiMob، RIP). نُزيل الحواجز بين المبدع والمشتري المحلّي."],
+    ["مهمّتنا", "وُلدت Dizy من فكرة بسيطة: أن يبيع كلّ مبدع جزائريّ منتجاته الرقمية، وأن يشتري كلّ مستخدم بثقة — بالدينار، وبوسائل الدفع التي يعرفها (BaridiMob، RIP). نُزيل الحواجز بين المبدع والمشتري المحلّي."],
     ["لماذا Dizy", "المنصّات العالمية لا تناسب الجزائر دائمًا: دفع معقّد، عملة أجنبية، وثقة ناقصة. تجيب Dizy عن ذلك بدفع محلّيّ بالكامل، ومراجعة لكلّ متجر وكلّ منتج، وتسليم آمن للملفّ أو الرابط بعد تأكيد الدفع."],
     ["للمشترين", "تصفّح منتجات رقمية متنوّعة — قوالب، كتب إلكترونية، أيقونات، خطوط، واجهات، دورات… — ادفع محلّيًا، واستلم منتجك فور التأكيد. كلّ بائع يمرّ بمراجعة فريقنا، والمتاجر الموثّقة تحمل شارة واضحة."],
     ["للبائعين", "افتح متجرك في دقائق، انشر منتجاتك، اختر طريقة التسليم (ملفّ أو رابط خارجيّ)، واسحب أرباحك محلّيًا بطلب بسيط. نحن نتكفّل بالعرض والثقة، وأنت تتكفّل بالإبداع."],

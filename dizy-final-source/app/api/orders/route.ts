@@ -5,7 +5,7 @@ import { envError, serverError } from "@/lib/server/http";
 
 export const dynamic = "force-dynamic";
 
-const METHODS = ["CCP", "BARIDIMOB", "RIP", "REDOTPAY"];
+const METHODS = ["BARIDIMOB", "RIP", "REDOTPAY"];
 
 // GET /api/orders?mine=1 → commandes de l'acheteur connecté (+ jeton de téléchargement si payé).
 export async function GET(req: Request) {

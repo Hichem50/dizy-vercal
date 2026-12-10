@@ -27,7 +27,7 @@ export default function ProductPage() {
   const [omsg, setOmsg] = useState("");
   const [oerr, setOerr] = useState("");
   const [payAcc, setPayAcc] = useState<{ accounts: Record<string, { number: string; holder: string }>; note: string } | null>(null);
-  const [method, setMethod] = useState("CCP");
+  const [method, setMethod] = useState("BARIDIMOB");
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -284,7 +284,6 @@ export default function ProductPage() {
             }}>
               <label>{lang === "ar" ? "طريقة الدفع" : "Méthode de paiement"}
                 <select name="method" required value={method} onChange={(e) => setMethod(e.target.value)}>
-                  <option value="CCP">CCP</option>
                   <option value="BARIDIMOB">BaridiMob</option>
                   <option value="RIP">RIP</option>
                   <option value="REDOTPAY">RedotPay</option>

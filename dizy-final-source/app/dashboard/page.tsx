@@ -29,7 +29,6 @@ const LOCK = ["products", "orders", "customers", "earnings", "analytics", "revie
 const SUBMETHODS: { v: string; fr: string; ar: string }[] = [
   { v: "RIP", fr: "RIP (virement bancaire)", ar: "RIP (تحويل بنكي)" },
   { v: "BARIDIMOB", fr: "BaridiMob", ar: "بريدي موب" },
-  { v: "CCP", fr: "CCP", ar: "CCP" },
   { v: "REDOTPAY", fr: "RedotPay", ar: "RedotPay" },
 ];
 const mapSubStatus = (s: string): Sub => (s === "ACTIVE" ? "active" : s === "PENDING" ? "pending" : "none");
@@ -260,7 +259,7 @@ export default function Dashboard() {
           <label style={{ fontSize: 13 }}>{lang === "ar" ? "طريقة الاستلام" : "Moyen de réception"}
             <select name="method" defaultValue={SUBMETHODS[store.m]?.v || "RIP"}>{SUBMETHODS.map((m) => <option key={m.v} value={m.v}>{lang === "ar" ? m.ar : m.fr}</option>)}</select>
           </label>
-          <label style={{ fontSize: 13 }}>{lang === "ar" ? "رقم الحساب (CCP/RIP/BaridiMob)" : "Numéro de compte (CCP/RIP/BaridiMob)"}
+          <label style={{ fontSize: 13 }}>{lang === "ar" ? "رقم الحساب (RIP/BaridiMob)" : "Numéro de compte (RIP/BaridiMob)"}
             <input name="account" inputMode="numeric" dir="ltr" defaultValue={store.acct} />
           </label>
           <button className="btn" type="submit" disabled={saving || !canWithdraw}>{lang === "ar" ? "طلب سحب" : "Demander un retrait"}</button>

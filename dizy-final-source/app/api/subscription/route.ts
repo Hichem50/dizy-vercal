@@ -5,7 +5,7 @@ import { envError, serverError } from "@/lib/server/http";
 
 export const dynamic = "force-dynamic";
 
-const METHODS = ["CCP", "BARIDIMOB", "RIP", "REDOTPAY"];
+const METHODS = ["BARIDIMOB", "RIP", "REDOTPAY"];
 
 async function getStore(admin: any, userId: string) {
   const { data } = await admin.from("stores").select("id").eq("owner_id", userId).maybeSingle();

@@ -4,7 +4,7 @@ import { envError, serverError } from "@/lib/server/http";
 
 export const dynamic = "force-dynamic";
 
-const METHODS = ["CCP", "BARIDIMOB", "RIP", "REDOTPAY"] as const;
+const METHODS = ["BARIDIMOB", "RIP", "REDOTPAY"] as const;
 
 // GET /api/payment-accounts → comptes officiels de Dizy, affichés à l'acheteur pour qu'il paie
 // le BON compte. Public (un compte de réception est destiné à être partagé).
