@@ -3,9 +3,10 @@ import { CATS } from "@/lib/data";
 
 // Champs renvoyés par l'API produit (avec boutique + catégorie).
 export const PRODUCT_SELECT =
-  "id,title,price,description,status,preview_urls,video_url,created_at,updated_at,sales_count,file_format,file_size,license,tags,faq,sample_url,stores(name,slug,status,verified),categories(slug)";
+  "id,title,price,description,status,preview_urls,video_url,created_at,updated_at,sales_count,file_format,file_size,license,tags,faq,sample_url,tiers,stores(name,slug,status,verified),categories(slug)";
 
 export type FaqItem = { q: string; a: string };
+export type Tier = { id: string; name: string; price: number; license: string | null };
 
 export type ApiProduct = {
   id: string;
@@ -29,6 +30,7 @@ export type ApiProduct = {
   sampleUrl: string | null;
   salesCount: number;
   updatedAt: string | null;
+  tiers: Tier[];
 };
 
 export function toApiProduct(row: any): ApiProduct {
@@ -56,7 +58,27 @@ export function toApiProduct(row: any): ApiProduct {
     sampleUrl: row.sample_url ?? null,
     salesCount: Number(row.sales_count ?? 0),
     updatedAt: row.updated_at ?? null,
+    tiers: Array.isArray(row.tiers)
+      ? row.tiers
+          .map((t: any) => ({ id: String(t?.id ?? ""), name: String(t?.name ?? "").trim(), price: Math.round(Number(t?.price ?? 0)), license: t?.license ? String(t.license) : null }))
+          .filter((t: Tier) => t.id && t.name && Number.isFinite(t.price) && t.price >= 0)
+          .slice(0, 6)
+      : [],
   };
+}
+
+// Normalise une liste de paliers reçue du vendeur (assigne un id stable).
+export function normalizeTiers(raw: any): Tier[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((t: any, i: number) => ({
+      id: String(t?.id || `t${i + 1}`),
+      name: String(t?.name ?? "").trim().slice(0, 60),
+      price: Math.round(Number(t?.price ?? 0)),
+      license: t?.license ? String(t.license).trim().slice(0, 200) : null,
+    }))
+    .filter((t: Tier) => t.name && Number.isFinite(t.price) && t.price >= 0)
+    .slice(0, 6);
 }
 
 // Insère les 7 catégories de base si elles n'existent pas (idempotent).

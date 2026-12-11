@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser } from "@/lib/auth/session";
-import { ensureCategories, toApiProduct, PRODUCT_SELECT } from "@/lib/server/products";
+import { ensureCategories, toApiProduct, normalizeTiers, PRODUCT_SELECT } from "@/lib/server/products";
 import { envError, serverError } from "@/lib/server/http";
 
 export const dynamic = "force-dynamic";
@@ -80,6 +80,7 @@ export async function POST(req: Request) {
       ? body.faq.map((f: any) => ({ q: String(f?.q ?? "").trim().slice(0, 160), a: String(f?.a ?? "").trim().slice(0, 600) })).filter((f: any) => f.q && f.a).slice(0, 12)
       : [];
     const sampleUrl = body?.sampleUrl ? String(body.sampleUrl).trim().slice(0, 500) : null;
+    const tiers = normalizeTiers(body?.tiers);
 
     if (!title || title.length > 120 || !Number.isFinite(price) || price < 0) {
       return NextResponse.json({ error: "INVALID_INPUT" }, { status: 400 });
@@ -158,6 +159,7 @@ export async function POST(req: Request) {
         tags,
         faq,
         sample_url: sampleUrl,
+        tiers,
         status: "PENDING",
       })
       .select(PRODUCT_SELECT)

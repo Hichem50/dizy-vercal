@@ -1178,3 +1178,11 @@ html[data-fs=small] .ph,html[data-fs=small] .pf{zoom:1.0638}
 .faq-row{display:flex;gap:8px;margin-bottom:8px;align-items:flex-start}
 .faq-row input{flex:1}
 .faq-row .rm{flex:none;border:1px solid var(--bd);background:var(--card);border-radius:8px;width:38px;cursor:pointer}
+
+/* ===== Paliers / licences (fiche produit) ===== */
+.ptiers{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.ptier{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--bd);background:var(--card);border-radius:12px;padding:11px 14px;cursor:pointer;font:inherit;text-align:start}
+.ptier.on{border-color:var(--pri);background:var(--tint);box-shadow:inset 0 0 0 1px var(--pri)}
+.ptier-n{font-weight:600;font-size:14px}
+.ptier-n em{color:var(--mut);font-style:normal;font-weight:400;font-size:12.5px}
+.ptier-p{font-family:'Fraunces',serif;font-weight:600;color:var(--pri);white-space:nowrap}

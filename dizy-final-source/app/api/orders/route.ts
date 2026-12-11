@@ -71,22 +71,33 @@ export async function POST(req: Request) {
     const admin = createAdminClient();
     const { data: product } = await admin
       .from("products")
-      .select("id,price,status")
+      .select("id,price,status,tiers")
       .eq("id", productId)
       .eq("status", "APPROVED")
       .maybeSingle();
     if (!product) return NextResponse.json({ error: "PRODUCT_NOT_FOUND" }, { status: 404 });
 
+    // Prix = palier choisi si le produit en a (toujours décidé côté serveur), sinon prix de base.
+    const tierId = String(body?.tierId ?? "");
+    const tiers = Array.isArray(product.tiers) ? product.tiers : [];
+    let total = Math.round(Number(product.price));
+    let tierSnap: any = null;
+    if (tiers.length > 0) {
+      const chosen = tiers.find((t: any) => String(t?.id) === tierId) || tiers[0];
+      total = Math.round(Number(chosen?.price ?? product.price));
+      tierSnap = { id: String(chosen?.id ?? ""), name: String(chosen?.name ?? ""), price: total, license: chosen?.license ?? null };
+    }
+
     const { data: order, error: oe } = await admin
       .from("orders")
-      .insert({ buyer_id: user.id, total: product.price, status: "PENDING", payment_method: method, reference, receipt_url: receiptPath })
+      .insert({ buyer_id: user.id, total, status: "PENDING", payment_method: method, reference, receipt_url: receiptPath })
       .select("id")
       .single();
     if (oe) return NextResponse.json({ error: "ORDER_CREATE_FAILED", message: oe.message }, { status: 500 });
 
     const { error: ie } = await admin
       .from("order_items")
-      .insert({ order_id: order.id, product_id: product.id, price: product.price });
+      .insert({ order_id: order.id, product_id: product.id, price: total, tier: tierSnap });
     if (ie) return NextResponse.json({ error: "ORDER_ITEM_FAILED", message: ie.message }, { status: 500 });
 
     return NextResponse.json({ ok: true, orderId: order.id, status: "PENDING" });

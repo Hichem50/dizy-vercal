@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { toApiProduct, PRODUCT_SELECT } from "@/lib/server/products";
+import { toApiProduct, normalizeTiers, PRODUCT_SELECT } from "@/lib/server/products";
 import { getCurrentUser } from "@/lib/auth/session";
 import { envError, serverError } from "@/lib/server/http";
 
@@ -79,6 +79,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     if (body?.sampleUrl !== undefined) patch.sample_url = body.sampleUrl ? String(body.sampleUrl).trim().slice(0, 500) : null;
     if (Array.isArray(body?.tags)) patch.tags = body.tags.map((x: any) => String(x).trim().slice(0, 30)).filter(Boolean).slice(0, 10);
     if (Array.isArray(body?.faq)) patch.faq = body.faq.map((f: any) => ({ q: String(f?.q ?? "").trim().slice(0, 160), a: String(f?.a ?? "").trim().slice(0, 600) })).filter((f: any) => f.q && f.a).slice(0, 12);
+    if (Array.isArray(body?.tiers)) patch.tiers = normalizeTiers(body.tiers);
 
     const { error } = await admin.from("products").update(patch).eq("id", params.id);
     if (error) return NextResponse.json({ error: "UPDATE_FAILED", message: error.message }, { status: 500 });

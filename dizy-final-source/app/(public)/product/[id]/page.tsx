@@ -18,7 +18,8 @@ function catIndexOf(key: string | null) {
 }
 
 type Faq = { q: string; a: string };
-type View = { id: string; name: string; catIndex: number; price: number; store: string; storeSlug: string | null; images: string[]; videoUrl: string | null; description: string | null; storeVerified: boolean; fileFormat: string | null; fileSize: string | null; license: string | null; tags: string[]; faq: Faq[]; sampleUrl: string | null; salesCount: number; updatedAt: string | null };
+type Tier = { id: string; name: string; price: number; license: string | null };
+type View = { id: string; name: string; catIndex: number; price: number; store: string; storeSlug: string | null; images: string[]; videoUrl: string | null; description: string | null; storeVerified: boolean; fileFormat: string | null; fileSize: string | null; license: string | null; tags: string[]; faq: Faq[]; sampleUrl: string | null; salesCount: number; updatedAt: string | null; tiers: Tier[] };
 
 export default function ProductPage() {
   const { id } = useParams<{ id: string }>();
@@ -30,6 +31,7 @@ export default function ProductPage() {
   const [payAcc, setPayAcc] = useState<{ accounts: Record<string, { number: string; holder: string }>; note: string } | null>(null);
   const [method, setMethod] = useState("BARIDIMOB");
   const [copied, setCopied] = useState(false);
+  const [tierId, setTierId] = useState("");
 
   useEffect(() => {
     let on = true;
@@ -39,7 +41,7 @@ export default function ProductPage() {
 
   const mock = PRODUCTS.find((x) => x.id === id);
   const [state, setState] = useState<"loading" | "notfound" | CardProduct | null>(mock ? null : "loading");
-  const [media, setMedia] = useState<{ images: string[]; videoUrl: string | null; description: string | null; storeVerified: boolean; storeSlug: string | null; fileFormat: string | null; fileSize: string | null; license: string | null; tags: string[]; faq: Faq[]; sampleUrl: string | null; salesCount: number; updatedAt: string | null }>({ images: [], videoUrl: null, description: null, storeVerified: false, storeSlug: null, fileFormat: null, fileSize: null, license: null, tags: [], faq: [], sampleUrl: null, salesCount: 0, updatedAt: null });
+  const [media, setMedia] = useState<{ images: string[]; videoUrl: string | null; description: string | null; storeVerified: boolean; storeSlug: string | null; fileFormat: string | null; fileSize: string | null; license: string | null; tags: string[]; faq: Faq[]; sampleUrl: string | null; salesCount: number; updatedAt: string | null; tiers: Tier[] }>({ images: [], videoUrl: null, description: null, storeVerified: false, storeSlug: null, fileFormat: null, fileSize: null, license: null, tags: [], faq: [], sampleUrl: null, salesCount: 0, updatedAt: null, tiers: [] });
   const [shot, setShot] = useState(0); // image active dans la galerie
 
   type Review = { rating: number; comment: string | null; sellerReply: string | null; buyerName: string; createdAt: string };
@@ -95,7 +97,7 @@ export default function ProductPage() {
         if (d?.product) {
           const p = d.product;
           setState({ id: p.id, title: p.title, price: p.price, catIndex: catIndexOf(p.catKey), storeName: p.storeName });
-          setMedia({ images: Array.isArray(p.images) ? p.images : [], videoUrl: p.videoUrl ?? null, description: p.description ?? null, storeVerified: Boolean(p.storeVerified), storeSlug: p.storeSlug ?? null, fileFormat: p.fileFormat ?? null, fileSize: p.fileSize ?? null, license: p.license ?? null, tags: Array.isArray(p.tags) ? p.tags : [], faq: Array.isArray(p.faq) ? p.faq : [], sampleUrl: p.sampleUrl ?? null, salesCount: Number(p.salesCount ?? 0), updatedAt: p.updatedAt ?? null });
+          setMedia({ images: Array.isArray(p.images) ? p.images : [], videoUrl: p.videoUrl ?? null, description: p.description ?? null, storeVerified: Boolean(p.storeVerified), storeSlug: p.storeSlug ?? null, fileFormat: p.fileFormat ?? null, fileSize: p.fileSize ?? null, license: p.license ?? null, tags: Array.isArray(p.tags) ? p.tags : [], faq: Array.isArray(p.faq) ? p.faq : [], sampleUrl: p.sampleUrl ?? null, salesCount: Number(p.salesCount ?? 0), updatedAt: p.updatedAt ?? null, tiers: Array.isArray(p.tiers) ? p.tiers : [] });
         } else {
           setState("notfound");
         }
@@ -119,7 +121,7 @@ export default function ProductPage() {
       videoUrl: null,
       description: null,
       storeVerified: false,
-      fileFormat: null, fileSize: null, license: null, tags: [], faq: [], sampleUrl: null, salesCount: 0, updatedAt: null,
+      fileFormat: null, fileSize: null, license: null, tags: [], faq: [], sampleUrl: null, salesCount: 0, updatedAt: null, tiers: [],
     };
   } else if (state && state !== "loading" && state !== "notfound") {
     view = {
@@ -133,7 +135,7 @@ export default function ProductPage() {
       videoUrl: media.videoUrl,
       description: media.description,
       storeVerified: media.storeVerified,
-      fileFormat: media.fileFormat, fileSize: media.fileSize, license: media.license, tags: media.tags, faq: media.faq, sampleUrl: media.sampleUrl, salesCount: media.salesCount, updatedAt: media.updatedAt,
+      fileFormat: media.fileFormat, fileSize: media.fileSize, license: media.license, tags: media.tags, faq: media.faq, sampleUrl: media.sampleUrl, salesCount: media.salesCount, updatedAt: media.updatedAt, tiers: media.tiers,
     };
   }
 
@@ -217,8 +219,21 @@ export default function ProductPage() {
             </div>
           )}
           <h1>{view.name}</h1>
+          {view.tiers.length > 0 ? (
+            <div className="ptiers">
+              {view.tiers.map((tr) => {
+                const active = (tierId || view.tiers[0].id) === tr.id;
+                return (
+                  <button type="button" key={tr.id} className={"ptier" + (active ? " on" : "")} onClick={() => setTierId(tr.id)}>
+                    <span className="ptier-n">{tr.name}{tr.license ? <em> · {tr.license}</em> : null}</span>
+                    <span className="ptier-p">{money(tr.price)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
           <div className="pbuy-price">
-            <div className="price-tag"><span className="v">{money(view.price)}</span></div>
+            <div className="price-tag"><span className="v">{money(view.tiers.length ? (view.tiers.find((t) => t.id === tierId) || view.tiers[0]).price : view.price)}</span></div>
             <div className="psigs">
               {revs.count > 0 ? (
                 <span className="psig psig-rate">★ {revs.average.toFixed(1)} <em>({revs.count})</em></span>
@@ -300,7 +315,7 @@ export default function ProductPage() {
                 const res = await fetch("/api/orders", {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ productId: view!.id, method: f.get("method"), reference: f.get("ref"), receiptPath: ud.path }),
+                  body: JSON.stringify({ productId: view!.id, tierId: view!.tiers.length ? (tierId || view!.tiers[0].id) : "", method: f.get("method"), reference: f.get("ref"), receiptPath: ud.path }),
                 });
                 const d = await res.json().catch(() => null);
                 if (res.ok) { setBuying(false); setOmsg(lang === "ar" ? "تم إرسال طلبك — في انتظار تأكيد الإدارة، ثم يظهر رابط التحميل في مكتبتك." : "Commande envoyée — en attente de confirmation ; le lien de téléchargement apparaîtra dans votre bibliothèque."); }

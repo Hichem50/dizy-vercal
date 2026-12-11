@@ -477,11 +477,13 @@ export default function Dashboard() {
                 const sampleUrl = String(f.get("sample") || "").trim();
                 const tags = String(f.get("tags") || "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 10);
                 const faq = String(f.get("faq") || "").split("\n").map((line) => { const i = line.indexOf("|"); return i < 0 ? { q: "", a: "" } : { q: line.slice(0, i).trim(), a: line.slice(i + 1).trim() }; }).filter((x) => x.q && x.a).slice(0, 12);
+                // Paliers / licences : « nom | prix | licence » par ligne.
+                const tiers = String(f.get("tiers_txt") || "").split("\n").map((line) => { const p = line.split("|").map((s) => s.trim()); return { name: p[0] || "", price: Number(p[1] || 0), license: p[2] || "" }; }).filter((x) => x.name && Number.isFinite(x.price) && x.price >= 0).slice(0, 6);
 
                 const res = await fetch("/api/products", {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ title, categoryKey, price, description, fileUrl, images, videoUrl, fileFormat, fileSize, license, sampleUrl, tags, faq }),
+                  body: JSON.stringify({ title, categoryKey, price, description, fileUrl, images, videoUrl, fileFormat, fileSize, license, sampleUrl, tags, faq, tiers }),
                 });
                 const d = await res.json().catch(() => null);
                 if (res.ok && d?.product) {
@@ -553,6 +555,10 @@ export default function Dashboard() {
                 <label style={{ marginTop: 10, display: "block" }}>{lang === "ar" ? "رابط معاينة/عيّنة مجّانيّة (اختياريّ)" : "Lien d'aperçu/échantillon gratuit (option)"}<input name="sample" type="url" dir="ltr" placeholder="https://…" /></label>
                 <label style={{ marginTop: 10, display: "block" }}>{lang === "ar" ? "وسوم (كلمات مفتاحيّة، مفصولة بفواصل)" : "Tags (mots-clés, séparés par des virgules)"}<input name="tags" placeholder={lang === "ar" ? "تصميم, قالب, انستغرام" : "design, template, instagram"} /></label>
                 <label style={{ marginTop: 10, display: "block" }}>{lang === "ar" ? "أسئلة شائعة (سطر لكلّ سؤال: السؤال | الجواب)" : "FAQ (une ligne : question | réponse)"}<textarea name="faq" rows={3} placeholder={lang === "ar" ? "هل يعمل على ويندوز؟ | نعم، على كلّ الأنظمة." : "Compatible Windows ? | Oui."} /></label>
+                <label style={{ marginTop: 10, display: "block" }}>{lang === "ar" ? "مستويات/تراخيص (اختياريّ — سطر لكلّ مستوى: الاسم | السعر | الترخيص)" : "Paliers / licences (option — une ligne : nom | prix | licence)"}
+                  <textarea name="tiers_txt" rows={3} dir="auto" placeholder={lang === "ar" ? "رخصة شخصيّة | 500 | استخدام شخصيّ\nرخصة تجاريّة | 1500 | استخدام تجاريّ" : "Licence perso | 500 | usage personnel\nLicence pro | 1500 | usage commercial"} />
+                </label>
+                <small style={{ color: "var(--mut)", display: "block", marginTop: 4 }}>{lang === "ar" ? "إن أضفت مستويات، يختار المشتري منها والسعر يتبع المستوى. اتركه فارغًا لسعر واحد." : "Avec des paliers, l'acheteur choisit et le prix suit le palier. Laissez vide pour un prix unique."}</small>
               </div>
               <div className="full complete">
                 <div className="complete-bar"><i style={{ width: `${newPct}%` }} /></div>
