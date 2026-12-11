@@ -26,10 +26,22 @@ const securityHeaders = [
   { key: "Content-Security-Policy", value: csp },
 ];
 
+// Les réponses d'API ne doivent JAMAIS être mises en cache (ni navigateur, ni CDN/Cloudflare).
+// Sinon des données dynamiques (comptes de réception, etc.) restent figées sur une vieille copie.
+// Cloudflare-CDN-Cache-Control a la priorité la plus haute et passe outre une règle « Cache Everything ».
+const noStoreHeaders = [
+  { key: "Cache-Control", value: "no-store, no-cache, must-revalidate, max-age=0" },
+  { key: "CDN-Cache-Control", value: "no-store" },
+  { key: "Cloudflare-CDN-Cache-Control", value: "no-store" },
+];
+
 const nextConfig = {
   reactStrictMode: true,
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      { source: "/api/:path*", headers: noStoreHeaders },
+    ];
   },
 };
 
