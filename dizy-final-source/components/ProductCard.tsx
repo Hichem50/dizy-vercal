@@ -63,8 +63,8 @@ export function ProductCard({ id, product }: { id?: string; product?: CardProduc
         {shop}
         {verified ? (
           <svg className="vtick" viewBox="0 0 24 24" aria-label={lang === "ar" ? "بائع موثّق" : "Vendeur vérifié"}>
-            <circle cx="12" cy="12" r="11" />
-            <path d="M7 12.4l3.2 3.2L17 8.8" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M12 1.5l2 1.2 2.3-.4 1.1 2 2 1.1-.4 2.3 1.2 2-1.2 2 .4 2.3-2 1.1-1.1 2-2.3-.4-2 1.2-2-1.2-2.3.4-1.1-2-2-1.1.4-2.3-1.2-2 1.2-2-.4-2.3 2-1.1 1.1-2 2.3.4z" fill="var(--pri)" />
+            <path d="M8.5 12.2l2.3 2.3 4.5-4.7" fill="none" stroke="#F3EEE3" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         ) : null}
       </span>

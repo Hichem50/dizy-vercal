@@ -658,7 +658,7 @@ export default function Admin() {
           <tbody>
             {strs.map((s) => (
               <tr key={s.id}>
-                <td>{s.name}{s.verified ? <span style={{ color: "#1d9bf0", marginInlineStart: 6 }}>✔</span> : null}<br /><span className="k" dir="ltr" style={{ fontSize: 12 }}>/boutique/{s.slug}</span></td>
+                <td>{s.name}{s.verified ? <span style={{ color: "var(--pri)", marginInlineStart: 6 }}>✔</span> : null}<br /><span className="k" dir="ltr" style={{ fontSize: 12 }}>/boutique/{s.slug}</span></td>
                 <td dir="ltr">{s.ownerEmail}</td>
                 <td><span className={"chip " + badge(s.status)}>{s.status}</span></td>
                 <td>
