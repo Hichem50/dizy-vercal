@@ -43,6 +43,22 @@ export function AuthAside() {
             </li>
           ))}
         </ul>
+
+        {/* bande de confiance : moyens de paiement + tiers de confiance */}
+        <div className="auth-trust">
+          <p className="lbl">{ar ? "طرق الدفع المدعومة" : "Moyens de paiement acceptés"}</p>
+          <div className="auth-pays">
+            <span>BaridiMob</span>
+            <span>RIP / CCP</span>
+            <span>RedotPay</span>
+          </div>
+          <div className="auth-escrow">
+            <span className="ic" aria-hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l7 4v5c0 4.2-2.8 7.5-7 9-4.2-1.5-7-4.8-7-9V7l7-4z" /><path d="M9 12l2 2 4-4" /></svg>
+            </span>
+            {ar ? "أموالك محفوظة حتّى يصلك منتجك" : "Vos fonds protégés jusqu'à la livraison"}
+          </div>
+        </div>
       </div>
     </aside>
   );

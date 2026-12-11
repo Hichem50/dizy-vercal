@@ -6,6 +6,16 @@ import { useRouter } from "next/navigation";
 import { useLang } from "@/components/LangProvider";
 import { routeForRole } from "@/lib/auth/redirect";
 
+const EyeIcon = ({ off }: { off: boolean }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    {off ? (
+      <><path d="M9.9 4.24A9.1 9.1 0 0 1 12 4c7 0 10 8 10 8a18 18 0 0 1-2.16 3.19M6.6 6.6A18 18 0 0 0 2 12s3 8 10 8a9 9 0 0 0 5.4-1.6" /><path d="M1 1l22 22" /></>
+    ) : (
+      <><path d="M2 12s3-8 10-8 10 8 10 8-3 8-10 8-10-8-10-8z" /><circle cx="12" cy="12" r="3" /></>
+    )}
+  </svg>
+);
+
 function msgFor(lang: string, code: string | undefined, serverMsg: string | undefined, fallback: string) {
   const ar = lang === "ar";
   if (code === "SERVER_NOT_CONFIGURED")
@@ -75,9 +85,9 @@ export default function LoginPage() {
       <form className="col" onSubmit={onSubmit}>
         <label>{t.email}<input name="email" type="email" required autoComplete="email" /></label>
         <label>{t.password}
-          <span style={{ display: "flex", gap: 8 }}>
+          <span className="fld">
             <input name="password" type={show ? "text" : "password"} required autoComplete="current-password" />
-            <button type="button" className="btn o" onClick={() => setShow((s) => !s)}>{show ? t.hide : t.show}</button>
+            <button type="button" className="eye" onClick={() => setShow((s) => !s)} aria-label={show ? t.hide : t.show}><EyeIcon off={show} /></button>
           </span>
         </label>
         {err && <p className="err">{err}</p>}

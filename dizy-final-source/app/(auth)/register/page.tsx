@@ -23,6 +23,26 @@ function msgFor(lang: string, code: string | undefined, serverMsg: string | unde
   return serverMsg ? `${fallback} (${serverMsg})` : fallback;
 }
 
+// Robustesse du mot de passe : 0 (vide) → 3 (fort). Purement indicatif, aucune règle imposée au-delà de minLength=8.
+function pwScore(p: string): number {
+  if (!p) return 0;
+  let s = 0;
+  if (p.length >= 8) s++;
+  if (p.length >= 12 || (/[0-9]/.test(p) && /[A-Za-z]/.test(p))) s++;
+  if (/[^A-Za-z0-9]/.test(p) && p.length >= 10) s++;
+  return Math.min(3, s);
+}
+
+const EyeIcon = ({ off }: { off: boolean }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    {off ? (
+      <><path d="M9.9 4.24A9.1 9.1 0 0 1 12 4c7 0 10 8 10 8a18 18 0 0 1-2.16 3.19M6.6 6.6A18 18 0 0 0 2 12s3 8 10 8a9 9 0 0 0 5.4-1.6" /><path d="M1 1l22 22" /></>
+    ) : (
+      <><path d="M2 12s3-8 10-8 10 8 10 8-3 8-10 8-10-8-10-8z" /><circle cx="12" cy="12" r="3" /></>
+    )}
+  </svg>
+);
+
 export default function RegisterPage() {
   const { t, lang } = useLang();
   const router = useRouter();
@@ -31,6 +51,11 @@ export default function RegisterPage() {
   const [busy, setBusy] = useState(false);
   const [pendingEmail, setPendingEmail] = useState("");  // compte créé, en attente de confirmation
   const [resent, setResent] = useState(false);
+  const [show, setShow] = useState(false);
+  const [pw, setPw] = useState("");
+  const ar = lang === "ar";
+  const score = pwScore(pw);
+  const pwLabel = ["", ar ? "ضعيفة" : "faible", ar ? "متوسّطة" : "moyenne", ar ? "قويّة" : "forte"][score];
 
   async function resend() {
     if (!pendingEmail) return;
@@ -96,10 +121,32 @@ export default function RegisterPage() {
         <label>{t.fullName}<input name="fullName" required autoComplete="name" /></label>
         <label>{t.email}<input name="email" type="email" required autoComplete="email" /></label>
         <label>{t.phone}<input name="phone" inputMode="tel" autoComplete="tel" /></label>
-        <label>{t.password}<input name="password" type="password" minLength={8} required autoComplete="new-password" /></label>
+        <label>{t.password}
+          <span className="fld">
+            <input name="password" type={show ? "text" : "password"} minLength={8} required autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />
+            <button type="button" className="eye" onClick={() => setShow((s) => !s)} aria-label={show ? t.hide : t.show}><EyeIcon off={show} /></button>
+          </span>
+          {pw ? (
+            <>
+              <span className={"pwbar s" + score}><i /><i /><i /></span>
+              <span className={"pwhint s" + score}>{ar ? "قوّة كلمة السرّ: " : "Robustesse : "}<b>{pwLabel}</b>{score < 2 ? (ar ? " — استعمل 8 أحرف فأكثر مع أرقام" : " — 8+ caractères avec chiffres") : ""}</span>
+            </>
+          ) : null}
+        </label>
         {err && <p className="err">{err}</p>}
         {msg && <p className="ok">{msg}</p>}
+        <p className="auth-consent">
+          {ar ? "بإنشائك حسابًا فأنت توافق على " : "En créant un compte, vous acceptez les "}
+          <Link href="/terms">{ar ? "الشروط" : "Conditions"}</Link>
+          {ar ? " و" : " et la "}
+          <Link href="/privacy">{ar ? "سياسة الخصوصيّة" : "Politique de confidentialité"}</Link>.
+        </p>
         <button className="btn" disabled={busy}>{busy ? "…" : t.createBtn}</button>
+        <ul className="auth-reassure">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>{ar ? "مجّانيّ تمامًا" : "100 % gratuit"}</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>{ar ? "بدون بطاقة بنكيّة" : "Sans carte bancaire"}</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>{ar ? "متجرك في دقائق" : "Boutique en minutes"}</li>
+        </ul>
         <p className="muted">{t.haveAccount} <Link href="/login">{t.loginTitle}</Link></p>
       </form>
     </>
