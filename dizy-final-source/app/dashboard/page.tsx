@@ -103,7 +103,7 @@ export default function Dashboard() {
   const [exp, setExp] = useState(0);
   const [rnp, setRnp] = useState(false);
   const [store, setStore] = useState({ name: "", user: "", desc: "", m: 0, acct: "", logo: "", banner: "" });
-  const [payAcc, setPayAcc] = useState<{ accounts: Record<string, { number: string; holder: string }>; note: string } | null>(null);
+  const [payAcc, setPayAcc] = useState<{ accounts: Record<string, { number: string }>; note: string } | null>(null);
   const [subMethod, setSubMethod] = useState("RIP");
   const [subCopied, setSubCopied] = useState(false);
   useEffect(() => {
@@ -863,7 +863,6 @@ export default function Dashboard() {
                 {subCopied ? (lang === "ar" ? "نُسخ ✓" : "Copié ✓") : (lang === "ar" ? "نسخ" : "Copier")}
               </button>
             </div>
-            {acc.holder ? <span className="payto-ho">{lang === "ar" ? "صاحب الحساب: " : "Titulaire : "}{acc.holder}</span> : null}
             <span className="payto-warn">{lang === "ar" ? "حوّل المبلغ بالضبط إلى هذا الرقم فقط، ثم أرفق الوصل." : "Versez le montant exact à ce numéro uniquement, puis joignez le reçu."}</span>
             {payAcc.note ? <span className="payto-note">{payAcc.note}</span> : null}
           </div>

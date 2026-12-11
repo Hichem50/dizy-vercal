@@ -1,32 +1,39 @@
 import { NextResponse } from "next/server";
 import { missingEnv } from "@/lib/server/http";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isAdmin } from "@/lib/server/admin-auth";
 
 export const dynamic = "force-dynamic";
 
-// Diagnostic : ouvrez /api/health dans le navigateur pour voir ce qui va / ne va pas.
+// Diagnostic. Les DÉTAILS (variables manquantes, erreurs de base) ne sont visibles
+// que par l'administrateur connecté — sinon un visiteur/scanner apprendrait la stack
+// et l'état interne. Public : un simple { ok } sans aucun détail.
 export async function GET() {
   const miss = missingEnv();
-  const out: any = {
-    ok: false,
-    env: { configured: miss.length === 0, missing: miss },
-    db: { ok: false, note: "non testé (variables manquantes)" },
-    ts: Date.now(),
-  };
+  let dbOk = false;
+  let dbErr: string | null = null;
 
   if (miss.length === 0) {
     try {
       const admin = createAdminClient();
-      // Teste la connexion + l'accès à la table users (schéma + droits).
       const { error } = await admin.from("users").select("id").limit(1);
-      out.db = error
-        ? { ok: false, error: error.message, hint: "Exécutez supabase/schema.sql et les GRANT sur CE projet Supabase." }
-        : { ok: true };
+      dbOk = !error;
+      dbErr = error ? error.message : null;
     } catch (e) {
-      out.db = { ok: false, error: e instanceof Error ? e.message : String(e) };
+      dbErr = e instanceof Error ? e.message : String(e);
     }
   }
 
-  out.ok = miss.length === 0 && out.db.ok === true;
-  return NextResponse.json(out);
+  const ok = miss.length === 0 && dbOk;
+
+  // Public : rien d'autre que l'état global.
+  if (!isAdmin()) return NextResponse.json({ ok });
+
+  // Admin : diagnostic complet.
+  return NextResponse.json({
+    ok,
+    env: { configured: miss.length === 0, missing: miss },
+    db: dbOk ? { ok: true } : { ok: false, error: dbErr, hint: "Exécutez supabase/schema.sql et les GRANT sur CE projet Supabase." },
+    ts: Date.now(),
+  });
 }

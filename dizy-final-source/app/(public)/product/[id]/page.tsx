@@ -28,7 +28,8 @@ export default function ProductPage() {
   const [sending, setSending] = useState(false);
   const [omsg, setOmsg] = useState("");
   const [oerr, setOerr] = useState("");
-  const [payAcc, setPayAcc] = useState<{ accounts: Record<string, { number: string; holder: string }>; note: string } | null>(null);
+  const [payAcc, setPayAcc] = useState<{ accounts: Record<string, { number: string }>; note: string } | null>(null);
+  const [me, setMe] = useState<{ loggedIn: boolean; storeSlug: string | null } | null>(null); // connexion + boutique du visiteur
   const [method, setMethod] = useState("BARIDIMOB");
   const [copied, setCopied] = useState(false);
   const [tierId, setTierId] = useState("");
@@ -40,6 +41,8 @@ export default function ProductPage() {
   useEffect(() => {
     let on = true;
     fetch("/api/payment-accounts").then((r) => (r.ok ? r.json() : null)).then((d) => { if (on && d && d.accounts) setPayAcc(d); }).catch(() => {});
+    // Connexion + boutique du visiteur : pour cacher l'achat au propriétaire et inviter le visiteur à se connecter.
+    fetch("/api/store").then((r) => (r.ok ? r.json() : null)).then((d) => { if (!on) return; if (d && d.store) setMe({ loggedIn: true, storeSlug: d.store.slug || null }); else setMe({ loggedIn: false, storeSlug: null }); }).catch(() => { if (on) setMe({ loggedIn: false, storeSlug: null }); });
     return () => { on = false; };
   }, []);
 
@@ -297,7 +300,11 @@ export default function ProductPage() {
               ))}
             </div>
           ) : null}
-          {!buying ? (
+          {(me?.storeSlug && view.storeSlug && me.storeSlug === view.storeSlug) ? (
+            <p className="note" style={{ margin: "4px 0 0", padding: "10px 12px", border: "1px solid var(--bd)", borderRadius: 10, background: "var(--bg)" }}>
+              {lang === "ar" ? "هذا منتجك. معلومات الدفع تظهر للمشترين فقط — الدفع عبر Dizy مركزيّ، وتصلك أرباحك في حسابك بعد تأكيد كلّ عمليّة." : "Ceci est votre produit. Les informations de paiement ne s'affichent que pour les acheteurs — le paiement passe par Dizy, et vos gains vous sont versés après confirmation."}
+            </p>
+          ) : !buying ? (
             <button className="btn" onClick={() => { setBuying(true); setOmsg(""); setOerr(""); }}>
               {lang === "ar" ? "اشترِ الآن" : "Acheter maintenant"}
             </button>
@@ -367,7 +374,9 @@ export default function ProductPage() {
               {couponInfo ? <p className="ok" style={{ margin: 0 }}>{lang === "ar" ? `خصم ${money(couponInfo.discount)} — تدفع ${money(couponInfo.final)}` : `Réduction ${money(couponInfo.discount)} — vous payez ${money(couponInfo.final)}`}</p> : null}
               {couponErr ? <p className="err" style={{ margin: 0 }}>{couponErr}</p> : null}
 
-              {payAcc && payAcc.accounts[method] ? (
+              {me && !me.loggedIn ? (
+                <p className="note" style={{ margin: 0 }}>{lang === "ar" ? "سجّل الدخول لرؤية تفاصيل الدفع وإتمام الشراء — " : "Connectez-vous pour voir les détails de paiement et finaliser — "}<a href="/login" style={{ color: "var(--pri)", fontWeight: 700, textDecoration: "underline" }}>{lang === "ar" ? "تسجيل الدخول" : "Se connecter"}</a></p>
+              ) : payAcc && payAcc.accounts[method] ? (
                 <div className="payto">
                   <span className="payto-h">{lang === "ar" ? "حوّل المبلغ إلى حساب Dizy الرسمي:" : "Versez le montant sur le compte officiel Dizy :"}</span>
                   <div className="payto-row">
@@ -376,7 +385,6 @@ export default function ProductPage() {
                       {copied ? (lang === "ar" ? "نُسخ ✓" : "Copié ✓") : (lang === "ar" ? "نسخ" : "Copier")}
                     </button>
                   </div>
-                  {payAcc.accounts[method].holder ? <span className="payto-ho">{lang === "ar" ? "صاحب الحساب: " : "Titulaire : "}{payAcc.accounts[method].holder}</span> : null}
                   <span className="payto-warn">{lang === "ar" ? "حوّل المبلغ بالضبط إلى هذا الرقم فقط، ثم أرفق الوصل (صورة أو PDF). لا تحوّل لأي رقم آخر." : "Versez le montant exact à ce numéro uniquement, puis joignez le reçu (image ou PDF). Ne versez à aucun autre numéro."}</span>
                   {payAcc.note ? <span className="payto-note">{payAcc.note}</span> : null}
                 </div>

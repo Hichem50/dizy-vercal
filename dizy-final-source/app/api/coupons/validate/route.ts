@@ -1,15 +1,19 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getCurrentUser } from "@/lib/auth/session";
 import { applyCoupon } from "@/lib/server/coupons";
 import { envError, serverError } from "@/lib/server/http";
 
 export const dynamic = "force-dynamic";
 
 // POST /api/coupons/validate { productId, code, tierId? } → aperçu de la réduction (lecture seule).
+// Réservé aux utilisateurs connectés : empêche le test automatisé de codes promo par des anonymes.
 export async function POST(req: Request) {
   const e = envError();
   if (e) return e;
   try {
+    const user = await getCurrentUser();
+    if (!user) return NextResponse.json({ valid: false }, { status: 401 });
     const body = await req.json().catch(() => null);
     const productId = String(body?.productId ?? "");
     const code = String(body?.code ?? "");
