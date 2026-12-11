@@ -1237,3 +1237,35 @@ html[data-fs=small] .ph,html[data-fs=small] .pf{zoom:1.0638}
 .auth-escrow .ic{flex:none;width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.14);display:grid;place-items:center}
 .auth-escrow .ic svg{width:17px;height:17px;color:#fff}
 @media(max-width:860px){.auth-trust{display:none}}
+
+/* ====== Accueil v2 — orienté produit (hero double, grilles, tuiles catégories) ====== */
+.ehero2{display:grid;grid-template-columns:1.06fr .94fr;gap:44px;align-items:center}
+.ehero2 .eh-text h1{font-size:clamp(32px,5.2vw,60px);line-height:1.04;margin:0 0 16px}
+.ehero2 .lead{font-size:16px;color:var(--body);max-width:48ch;margin:0 0 18px;line-height:1.65}
+.ehero2 .hsearch{margin:0 0 14px}
+.ehero2 .acts{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}
+.ehero2 .snips{display:flex;flex-wrap:wrap;gap:8px 16px}
+.eh-peek{position:relative}
+.peek-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.peek-c{min-width:0}
+.peek-c.pk1{margin-top:26px}
+.peek-c.pk2{margin-top:-26px}
+.peek-c .pc{margin:0;height:100%}
+@media(max-width:900px){.ehero2{grid-template-columns:1fr;gap:24px}.eh-peek{display:none}}
+
+/* grille de produits réutilisable */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
+@media(max-width:520px){.pgrid{grid-template-columns:1fr 1fr;gap:12px}}
+.pc.skel{background:linear-gradient(100deg,var(--stone) 28%,var(--tint) 50%,var(--stone) 72%);background-size:200% 100%;animation:skelsh 1.2s linear infinite;border-color:transparent}
+@keyframes skelsh{to{background-position:-200% 0}}
+
+/* tuiles de catégories visuelles */
+.ecatx .sec-h h2,section>.sec-h h2{font-family:'Reem Kufi','Fraunces',sans-serif}
+.ctiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(152px,1fr));gap:12px}
+.ctile{display:flex;flex-direction:column;border:1px solid var(--bd);border-radius:14px;overflow:hidden;background:var(--card);position:relative;transition:transform .14s var(--ease),border-color .14s}
+.ctile:hover{transform:translateY(-3px);border-color:var(--ink)}
+.ctile-cv{display:block;line-height:0}
+.ctile-cv .cover{border-radius:0!important;height:92px!important}
+.ctile-nm{font-weight:700;font-size:14px;padding:10px 12px 12px;color:var(--ink);line-height:1.25}
+.ctile-ct{position:absolute;top:8px;inset-inline-end:8px;background:rgba(21,18,12,.74);color:#fff;font-size:11px;font-weight:700;border-radius:99px;padding:2px 8px}
+@media(max-width:520px){.ctiles{grid-template-columns:1fr 1fr}}
