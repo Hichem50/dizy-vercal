@@ -99,7 +99,7 @@ export async function POST(req: Request) {
     await db.from("orders").update({ status: "PAID", updated_at: new Date().toISOString() }).eq("id", id);
 
     // Émet un jeton de téléchargement par article de la commande (s'il n'existe pas déjà).
-    const { data: items } = await db.from("order_items").select("id,product_id").eq("order_id", id);
+    const { data: items } = await db.from("order_items").select("id,product_id,license_key").eq("order_id", id);
     for (const it of items ?? []) {
       const { data: existing } = await db.from("download_tokens").select("id").eq("order_item_id", it.id).maybeSingle();
       if (!existing) {
@@ -109,6 +109,21 @@ export async function POST(req: Request) {
           token: crypto.randomUUID().replace(/-/g, ""),
           expires_at: new Date(Date.now() + WEEK_MS).toISOString(),
         });
+      }
+      // Clé de licence : si le produit a un stock de clés et que l'article n'en a pas encore,
+      // on en réserve une (update conditionnel order_item_id is null → pas de double attribution).
+      if (!it.license_key) {
+        const { data: key } = await db.from("product_keys")
+          .select("id,key_value").eq("product_id", it.product_id).is("order_item_id", null)
+          .order("created_at", { ascending: true }).limit(1).maybeSingle();
+        if (key) {
+          const { data: claimed } = await db.from("product_keys")
+            .update({ order_item_id: it.id, assigned_at: new Date().toISOString() })
+            .eq("id", key.id).is("order_item_id", null).select("id");
+          if (Array.isArray(claimed) && claimed.length === 1) {
+            await db.from("order_items").update({ license_key: key.key_value }).eq("id", it.id);
+          }
+        }
       }
     }
 

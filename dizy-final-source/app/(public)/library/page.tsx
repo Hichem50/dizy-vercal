@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useLang } from "@/components/LangProvider";
 import { IC } from "@/lib/icons";
 
-type Order = { id: string; status: string; title: string | null; price: number; token: string | null };
+type Order = { id: string; status: string; title: string | null; price: number; token: string | null; licenseKey: string | null; tierName: string | null };
 
 export default function LibraryPage() {
   const { t, lang, money } = useLang();
@@ -104,7 +104,16 @@ export default function LibraryPage() {
             <tbody>
               {orders.map((o) => (
                 <tr key={o.id}>
-                  <td>{o.title ?? "—"}</td>
+                  <td>
+                    {o.title ?? "—"}
+                    {o.tierName ? <span className="k" style={{ display: "block", fontSize: 12 }}>{o.tierName}</span> : null}
+                    {o.licenseKey ? (
+                      <span className="lickey" dir="ltr">
+                        <code>{o.licenseKey}</code>
+                        <button type="button" title={lang === "ar" ? "نسخ" : "Copier"} onClick={() => { try { navigator.clipboard.writeText(o.licenseKey!); } catch {} }}>⧉</button>
+                      </span>
+                    ) : null}
+                  </td>
                   <td className="n">{money(o.price)}</td>
                   <td><span className={"chip " + (o.status === "PAID" ? "ok" : o.status === "REFUNDED" ? "er" : "wa")}>{statusLabel(o.status)}</span></td>
                   <td className="n">

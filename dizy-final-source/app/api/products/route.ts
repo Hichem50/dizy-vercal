@@ -168,6 +168,12 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "PRODUCT_CREATE_FAILED", message: error.message }, { status: 500 });
     }
 
+    // Stock de clés de licence (optionnel) : une clé par ligne, livrée automatiquement à chaque vente.
+    const keyLines = String(body?.keys ?? "").split("\n").map((s: string) => s.trim()).filter(Boolean).slice(0, 2000);
+    if (keyLines.length > 0) {
+      await admin.from("product_keys").insert(keyLines.map((k: string) => ({ product_id: prod.id, key_value: k.slice(0, 300) })));
+    }
+
     return NextResponse.json({ ok: true, product: toApiProduct(prod) });
   } catch (e) {
     return serverError(e);

@@ -483,7 +483,7 @@ export default function Dashboard() {
                 const res = await fetch("/api/products", {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ title, categoryKey, price, description, fileUrl, images, videoUrl, fileFormat, fileSize, license, sampleUrl, tags, faq, tiers }),
+                  body: JSON.stringify({ title, categoryKey, price, description, fileUrl, images, videoUrl, fileFormat, fileSize, license, sampleUrl, tags, faq, tiers, keys: String(f.get("keys") || "") }),
                 });
                 const d = await res.json().catch(() => null);
                 if (res.ok && d?.product) {
@@ -559,6 +559,10 @@ export default function Dashboard() {
                   <textarea name="tiers_txt" rows={3} dir="auto" placeholder={lang === "ar" ? "رخصة شخصيّة | 500 | استخدام شخصيّ\nرخصة تجاريّة | 1500 | استخدام تجاريّ" : "Licence perso | 500 | usage personnel\nLicence pro | 1500 | usage commercial"} />
                 </label>
                 <small style={{ color: "var(--mut)", display: "block", marginTop: 4 }}>{lang === "ar" ? "إن أضفت مستويات، يختار المشتري منها والسعر يتبع المستوى. اتركه فارغًا لسعر واحد." : "Avec des paliers, l'acheteur choisit et le prix suit le palier. Laissez vide pour un prix unique."}</small>
+                <label style={{ marginTop: 12, display: "block" }}>{lang === "ar" ? "مفاتيح/سيريال (اختياريّ — مفتاح لكلّ سطر، يُسلَّم تلقائيًّا عند كلّ بيع)" : "Clés / série (option — une par ligne, livrée auto à chaque vente)"}
+                  <textarea name="keys" rows={3} dir="ltr" placeholder={"XXXX-XXXX-XXXX-0001\nXXXX-XXXX-XXXX-0002"} />
+                </label>
+                <small style={{ color: "var(--mut)", display: "block", marginTop: 4 }}>{lang === "ar" ? "لكلّ عملية بيع يُمنَح المشتري مفتاحًا فريدًا من المخزون. يظهر في مكتبته بعد تأكيد الدفع." : "Chaque vente attribue une clé unique du stock, affichée dans la bibliothèque après paiement."}</small>
               </div>
               <div className="full complete">
                 <div className="complete-bar"><i style={{ width: `${newPct}%` }} /></div>

@@ -27,7 +27,7 @@ export async function GET(req: Request) {
     for (const o of orders ?? []) {
       const { data: item } = await admin
         .from("order_items")
-        .select("id,product_id,price")
+        .select("id,product_id,price,license_key,tier")
         .eq("order_id", o.id)
         .maybeSingle();
       let title: string | null = null;
@@ -44,7 +44,7 @@ export async function GET(req: Request) {
           .maybeSingle();
         token = dt?.token ?? null;
       }
-      out.push({ id: o.id, status: o.status, title, price: o.total, token, productId: item?.product_id ?? null });
+      out.push({ id: o.id, status: o.status, title, price: o.total, token, productId: item?.product_id ?? null, licenseKey: o.status === "PAID" ? (item?.license_key ?? null) : null, tierName: (item?.tier as any)?.name ?? null });
     }
     return NextResponse.json({ orders: out });
   } catch (err) {

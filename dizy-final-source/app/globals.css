@@ -1186,3 +1186,8 @@ html[data-fs=small] .ph,html[data-fs=small] .pf{zoom:1.0638}
 .ptier-n{font-weight:600;font-size:14px}
 .ptier-n em{color:var(--mut);font-style:normal;font-weight:400;font-size:12.5px}
 .ptier-p{font-family:'Fraunces',serif;font-weight:600;color:var(--pri);white-space:nowrap}
+
+/* Clé de licence (bibliothèque) */
+.lickey{display:inline-flex;align-items:center;gap:6px;margin-top:5px;background:var(--tint);border:1px solid var(--pri);border-radius:8px;padding:3px 9px;font-size:12.5px;max-width:100%}
+.lickey code{font-family:ui-monospace,Menlo,monospace;color:var(--pri);word-break:break-all}
+.lickey button{border:0;background:none;cursor:pointer;color:var(--pri);font-size:14px;flex:none}
