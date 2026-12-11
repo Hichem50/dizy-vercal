@@ -44,9 +44,10 @@ export function PublicHeader() {
     router.refresh();
   }
 
-  // En-tête épuré : l'essentiel. Blog / Aide / Contact restent dans le pied de page.
+  // En-tête épuré : l'essentiel. « À propos » (+ Blog / Aide / Contact) restent dans le pied de page
+  // — retiré d'ici car en français son libellé chevauchait la barre de recherche.
   const links: [string, string][] = [
-    ["/", t.nav[0]], ["/catalogue", t.nav[1]], ["/how-it-works", lang === "ar" ? "كيف تعمل ديزي" : "Comment ça marche"], ["/about", t.nav[4]],
+    ["/", t.nav[0]], ["/catalogue", t.nav[1]], ["/how-it-works", lang === "ar" ? "كيف تعمل ديزي" : "Comment ça marche"],
   ];
   const libLabel = lang === "ar" ? "مكتبتي" : "Ma bibliothèque";
   const outLabel = lang === "ar" ? "خروج" : "Déconnexion";
