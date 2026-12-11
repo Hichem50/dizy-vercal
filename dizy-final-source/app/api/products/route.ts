@@ -69,6 +69,17 @@ export async function POST(req: Request) {
       ? body.images.map((x: any) => String(x)).filter(Boolean).slice(0, 8)
       : [];
     const videoUrl = body?.videoUrl ? String(body.videoUrl).trim() : null;
+    // Champs « pro » (confiance & découverte)
+    const fileFormat = body?.fileFormat ? String(body.fileFormat).trim().slice(0, 40) : null;
+    const fileSize = body?.fileSize ? String(body.fileSize).trim().slice(0, 40) : null;
+    const license = body?.license ? String(body.license).trim().slice(0, 400) : null;
+    const tags = Array.isArray(body?.tags)
+      ? body.tags.map((x: any) => String(x).trim().slice(0, 30)).filter(Boolean).slice(0, 10)
+      : [];
+    const faq = Array.isArray(body?.faq)
+      ? body.faq.map((f: any) => ({ q: String(f?.q ?? "").trim().slice(0, 160), a: String(f?.a ?? "").trim().slice(0, 600) })).filter((f: any) => f.q && f.a).slice(0, 12)
+      : [];
+    const sampleUrl = body?.sampleUrl ? String(body.sampleUrl).trim().slice(0, 500) : null;
 
     if (!title || title.length > 120 || !Number.isFinite(price) || price < 0) {
       return NextResponse.json({ error: "INVALID_INPUT" }, { status: 400 });
@@ -141,6 +152,12 @@ export async function POST(req: Request) {
         file_path: fileUrl,
         preview_urls: images,
         video_url: videoUrl,
+        file_format: fileFormat,
+        file_size: fileSize,
+        license,
+        tags,
+        faq,
+        sample_url: sampleUrl,
         status: "PENDING",
       })
       .select(PRODUCT_SELECT)

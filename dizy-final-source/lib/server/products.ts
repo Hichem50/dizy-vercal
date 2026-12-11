@@ -3,7 +3,9 @@ import { CATS } from "@/lib/data";
 
 // Champs renvoyés par l'API produit (avec boutique + catégorie).
 export const PRODUCT_SELECT =
-  "id,title,price,description,status,preview_urls,video_url,created_at,stores(name,slug,status,verified),categories(slug)";
+  "id,title,price,description,status,preview_urls,video_url,created_at,updated_at,sales_count,file_format,file_size,license,tags,faq,sample_url,stores(name,slug,status,verified),categories(slug)";
+
+export type FaqItem = { q: string; a: string };
 
 export type ApiProduct = {
   id: string;
@@ -18,11 +20,21 @@ export type ApiProduct = {
   storeVerified: boolean;
   images: string[];
   videoUrl: string | null;
+  // champs « pro » (confiance & découverte)
+  fileFormat: string | null;
+  fileSize: string | null;
+  license: string | null;
+  tags: string[];
+  faq: FaqItem[];
+  sampleUrl: string | null;
+  salesCount: number;
+  updatedAt: string | null;
 };
 
 export function toApiProduct(row: any): ApiProduct {
   const store = Array.isArray(row.stores) ? row.stores[0] : row.stores;
   const cat = Array.isArray(row.categories) ? row.categories[0] : row.categories;
+  const faqRaw = Array.isArray(row.faq) ? row.faq : [];
   return {
     id: row.id,
     title: row.title,
@@ -36,6 +48,14 @@ export function toApiProduct(row: any): ApiProduct {
     storeVerified: Boolean(store?.verified),
     images: Array.isArray(row.preview_urls) ? row.preview_urls : [],
     videoUrl: row.video_url ?? null,
+    fileFormat: row.file_format ?? null,
+    fileSize: row.file_size ?? null,
+    license: row.license ?? null,
+    tags: Array.isArray(row.tags) ? row.tags : [],
+    faq: faqRaw.map((f: any) => ({ q: String(f?.q ?? ""), a: String(f?.a ?? "") })).filter((f: FaqItem) => f.q || f.a).slice(0, 12),
+    sampleUrl: row.sample_url ?? null,
+    salesCount: Number(row.sales_count ?? 0),
+    updatedAt: row.updated_at ?? null,
   };
 }
 

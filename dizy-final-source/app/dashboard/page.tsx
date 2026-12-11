@@ -47,6 +47,19 @@ export default function Dashboard() {
   const [adding, setAdding] = useState(false);
   const [saving, setSaving] = useState(false);
   const [fileMode, setFileMode] = useState<"file" | "link">("file");
+  const [newPct, setNewPct] = useState(0);
+  // Mesure la complétude de l'annonce (encourage des fiches riches).
+  function computeComplete(formEl: HTMLFormElement) {
+    const f = new FormData(formEl);
+    const has = (k: string) => String(f.get(k) || "").trim().length > 0;
+    const imgEl = formEl.elements.namedItem("images") as HTMLInputElement | null;
+    const checks = [
+      has("n"), Number(f.get("p")) > 0, String(f.get("d") || "").trim().length > 20,
+      Boolean(imgEl?.files?.length), has("ff") || has("fsz"), has("lic"),
+      has("tags"), has("faq") || has("sample"),
+    ];
+    setNewPct(Math.round((checks.filter(Boolean).length / checks.length) * 100));
+  }
   const [editFileMode, setEditFileMode] = useState<"keep" | "file" | "link">("keep");
   const [prods, setProds] = useState<DProd[]>([]);
   const [editProd, setEditProd] = useState<DProd | null>(null);
@@ -395,7 +408,7 @@ export default function Dashboard() {
         if (adding)
           return (<>
             <Head title={t.nav[1]} />
-            <form className="card dform" onSubmit={async (e) => {
+            <form className="card dform" onInput={(e) => computeComplete(e.currentTarget)} onSubmit={async (e) => {
               e.preventDefault();
               if (saving) return;
               const formEl = e.currentTarget;
@@ -457,10 +470,18 @@ export default function Dashboard() {
                   }
                 }
 
+                // Champs « pro » (confiance & découverte)
+                const fileFormat = String(f.get("ff") || "").trim();
+                const fileSize = String(f.get("fsz") || "").trim();
+                const license = String(f.get("lic") || "").trim();
+                const sampleUrl = String(f.get("sample") || "").trim();
+                const tags = String(f.get("tags") || "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 10);
+                const faq = String(f.get("faq") || "").split("\n").map((line) => { const i = line.indexOf("|"); return i < 0 ? { q: "", a: "" } : { q: line.slice(0, i).trim(), a: line.slice(i + 1).trim() }; }).filter((x) => x.q && x.a).slice(0, 12);
+
                 const res = await fetch("/api/products", {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ title, categoryKey, price, description, fileUrl, images, videoUrl }),
+                  body: JSON.stringify({ title, categoryKey, price, description, fileUrl, images, videoUrl, fileFormat, fileSize, license, sampleUrl, tags, faq }),
                 });
                 const d = await res.json().catch(() => null);
                 if (res.ok && d?.product) {
@@ -514,6 +535,28 @@ export default function Dashboard() {
                     ? (lang === "ar" ? "الملف (حتى 4.5 ميغابايت) يُخزَّن بأمان ويُسلَّم بعد تأكيد الدفع. للمنتجات الكبيرة (دورات، فيديوهات، حزم ضخمة) اختر «رابط خارجي» (Google Drive، موقعك…)." : "Fichier (jusqu'à 4,5 Mo) stocké en privé, remis après paiement. Pour les gros produits (cours, vidéos, archives), choisissez « Lien externe » (Google Drive, votre site…).")
                     : (lang === "ar" ? "ضع رابط التحميل (Google Drive/موقعك). يُسلَّم للمشتري فقط بعد تأكيد الدفع. مناسب للملفات الكبيرة والدورات." : "Mettez le lien de téléchargement (Google Drive/votre site). Remis à l'acheteur après paiement. Idéal pour les gros fichiers et les cours.")}
                 </small>
+              </div>
+              <div className="full" style={{ borderTop: "1px solid var(--bd)", paddingTop: 14, marginTop: 4 }}>
+                <label style={{ marginBottom: 8 }}>{lang === "ar" ? "تفاصيل احترافيّة (تعزّز الثقة والاكتشاف)" : "Détails pro (confiance & découverte)"}</label>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                  <label>{lang === "ar" ? "صيغة الملفّ" : "Format"}<input name="ff" placeholder="PDF, ZIP, PSD…" /></label>
+                  <label>{lang === "ar" ? "الحجم" : "Taille"}<input name="fsz" placeholder={lang === "ar" ? "مثال: 12 ميغابايت" : "ex. 12 Mo"} /></label>
+                </div>
+                <label style={{ marginTop: 10, display: "block" }}>{lang === "ar" ? "الترخيص / الاستخدام" : "Licence / usage"}
+                  <select name="lic">
+                    <option value="">{lang === "ar" ? "— بدون تحديد —" : "— non précisé —"}</option>
+                    <option value={lang === "ar" ? "استخدام شخصيّ فقط" : "Usage personnel uniquement"}>{lang === "ar" ? "استخدام شخصيّ فقط" : "Usage personnel"}</option>
+                    <option value={lang === "ar" ? "استخدام تجاريّ مسموح" : "Usage commercial autorisé"}>{lang === "ar" ? "استخدام تجاريّ مسموح" : "Usage commercial"}</option>
+                    <option value={lang === "ar" ? "ترخيص موسّع" : "Licence étendue"}>{lang === "ar" ? "ترخيص موسّع" : "Licence étendue"}</option>
+                  </select>
+                </label>
+                <label style={{ marginTop: 10, display: "block" }}>{lang === "ar" ? "رابط معاينة/عيّنة مجّانيّة (اختياريّ)" : "Lien d'aperçu/échantillon gratuit (option)"}<input name="sample" type="url" dir="ltr" placeholder="https://…" /></label>
+                <label style={{ marginTop: 10, display: "block" }}>{lang === "ar" ? "وسوم (كلمات مفتاحيّة، مفصولة بفواصل)" : "Tags (mots-clés, séparés par des virgules)"}<input name="tags" placeholder={lang === "ar" ? "تصميم, قالب, انستغرام" : "design, template, instagram"} /></label>
+                <label style={{ marginTop: 10, display: "block" }}>{lang === "ar" ? "أسئلة شائعة (سطر لكلّ سؤال: السؤال | الجواب)" : "FAQ (une ligne : question | réponse)"}<textarea name="faq" rows={3} placeholder={lang === "ar" ? "هل يعمل على ويندوز؟ | نعم، على كلّ الأنظمة." : "Compatible Windows ? | Oui."} /></label>
+              </div>
+              <div className="full complete">
+                <div className="complete-bar"><i style={{ width: `${newPct}%` }} /></div>
+                <div className="complete-tx">{lang === "ar" ? `اكتمال الإعلان: ${newPct}% — كلّما اكتمل، باع أكثر وبنى الثقة.` : `Annonce complète à ${newPct}% — plus c'est complet, mieux ça vend.`}</div>
               </div>
               <div className="full row" style={{ justifyContent: "flex-start" }}><button className="btn" type="submit" disabled={saving}>{saving ? (lang === "ar" ? "جارٍ الرفع…" : "Téléversement…") : t.submit}</button><button className="btn o" type="button" onClick={() => setAdding(false)} disabled={saving}>{t.cancel}</button></div>
             </form>

@@ -918,7 +918,7 @@ input[type=radio],input[type=checkbox]{accent-color:var(--pri)}
 .hdr-search svg{width:15px;height:15px;stroke:var(--mut);flex:none}
 .hdr-search input{border:0;background:transparent;min-height:auto;padding:0;font-size:13.5px;width:100%}
 .hdr-search input:focus{box-shadow:none;outline:0;border:0}
-@media(max-width:1180px){.hdr-search{display:none}}
+@media(max-width:1240px){.hdr-search{display:none}}
 
 @media(prefers-reduced-motion:reduce){
   .pn a::after,.eicell .nm,.esell .rt2{transition:none!important}
@@ -1157,3 +1157,24 @@ html[data-fs=small] .ph,html[data-fs=small] .pf{zoom:1.0638}
 
 /* Note d'avertissement (ex. images obligatoires à la publication) */
 .warn-note{background:#fbf3df;border:1px solid #d9a21b;color:#6b4e12;border-radius:11px;padding:11px 14px;font-size:13.5px;font-weight:600;line-height:1.55}
+
+/* ===== Fiche produit : facts / tags / FAQ ===== */
+.pfacts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0;list-style:none;padding:0}
+.pfacts li{background:var(--tint);border-radius:9px;padding:8px 11px;display:flex;flex-direction:column;gap:2px}
+.pfacts li.full{grid-column:1/-1}
+.pfacts li span{font-size:11.5px;color:var(--mut)}
+.pfacts li b{font-size:13.5px;font-weight:600}
+.ptags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.ptag{font-size:12px;color:var(--pri);background:var(--tint);border-radius:999px;padding:3px 10px}
+.pfaq{margin:10px 0}
+.pfaq-i{border-bottom:1px solid var(--bd);padding:9px 0}
+.pfaq-i summary{cursor:pointer;font-weight:600;font-size:14px;list-style:revert}
+.pfaq-i p{margin:7px 0 0;color:var(--body);font-size:13.5px;line-height:1.6}
+/* complétude de l'annonce (formulaire vendeur) */
+.complete{margin:4px 0 2px}
+.complete-bar{height:7px;border-radius:999px;background:var(--stone);overflow:hidden}
+.complete-bar i{display:block;height:100%;background:var(--pri);border-radius:999px;transition:width .3s ease}
+.complete-tx{font-size:12.5px;color:var(--mut);margin-top:5px}
+.faq-row{display:flex;gap:8px;margin-bottom:8px;align-items:flex-start}
+.faq-row input{flex:1}
+.faq-row .rm{flex:none;border:1px solid var(--bd);background:var(--card);border-radius:8px;width:38px;cursor:pointer}

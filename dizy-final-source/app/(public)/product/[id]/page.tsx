@@ -17,7 +17,8 @@ function catIndexOf(key: string | null) {
   return i < 0 ? 0 : i;
 }
 
-type View = { id: string; name: string; catIndex: number; price: number; store: string; storeSlug: string | null; images: string[]; videoUrl: string | null; description: string | null; storeVerified: boolean };
+type Faq = { q: string; a: string };
+type View = { id: string; name: string; catIndex: number; price: number; store: string; storeSlug: string | null; images: string[]; videoUrl: string | null; description: string | null; storeVerified: boolean; fileFormat: string | null; fileSize: string | null; license: string | null; tags: string[]; faq: Faq[]; sampleUrl: string | null; salesCount: number; updatedAt: string | null };
 
 export default function ProductPage() {
   const { id } = useParams<{ id: string }>();
@@ -38,7 +39,7 @@ export default function ProductPage() {
 
   const mock = PRODUCTS.find((x) => x.id === id);
   const [state, setState] = useState<"loading" | "notfound" | CardProduct | null>(mock ? null : "loading");
-  const [media, setMedia] = useState<{ images: string[]; videoUrl: string | null; description: string | null; storeVerified: boolean; storeSlug: string | null }>({ images: [], videoUrl: null, description: null, storeVerified: false, storeSlug: null });
+  const [media, setMedia] = useState<{ images: string[]; videoUrl: string | null; description: string | null; storeVerified: boolean; storeSlug: string | null; fileFormat: string | null; fileSize: string | null; license: string | null; tags: string[]; faq: Faq[]; sampleUrl: string | null; salesCount: number; updatedAt: string | null }>({ images: [], videoUrl: null, description: null, storeVerified: false, storeSlug: null, fileFormat: null, fileSize: null, license: null, tags: [], faq: [], sampleUrl: null, salesCount: 0, updatedAt: null });
   const [shot, setShot] = useState(0); // image active dans la galerie
 
   type Review = { rating: number; comment: string | null; sellerReply: string | null; buyerName: string; createdAt: string };
@@ -94,7 +95,7 @@ export default function ProductPage() {
         if (d?.product) {
           const p = d.product;
           setState({ id: p.id, title: p.title, price: p.price, catIndex: catIndexOf(p.catKey), storeName: p.storeName });
-          setMedia({ images: Array.isArray(p.images) ? p.images : [], videoUrl: p.videoUrl ?? null, description: p.description ?? null, storeVerified: Boolean(p.storeVerified), storeSlug: p.storeSlug ?? null });
+          setMedia({ images: Array.isArray(p.images) ? p.images : [], videoUrl: p.videoUrl ?? null, description: p.description ?? null, storeVerified: Boolean(p.storeVerified), storeSlug: p.storeSlug ?? null, fileFormat: p.fileFormat ?? null, fileSize: p.fileSize ?? null, license: p.license ?? null, tags: Array.isArray(p.tags) ? p.tags : [], faq: Array.isArray(p.faq) ? p.faq : [], sampleUrl: p.sampleUrl ?? null, salesCount: Number(p.salesCount ?? 0), updatedAt: p.updatedAt ?? null });
         } else {
           setState("notfound");
         }
@@ -118,6 +119,7 @@ export default function ProductPage() {
       videoUrl: null,
       description: null,
       storeVerified: false,
+      fileFormat: null, fileSize: null, license: null, tags: [], faq: [], sampleUrl: null, salesCount: 0, updatedAt: null,
     };
   } else if (state && state !== "loading" && state !== "notfound") {
     view = {
@@ -131,6 +133,7 @@ export default function ProductPage() {
       videoUrl: media.videoUrl,
       description: media.description,
       storeVerified: media.storeVerified,
+      fileFormat: media.fileFormat, fileSize: media.fileSize, license: media.license, tags: media.tags, faq: media.faq, sampleUrl: media.sampleUrl, salesCount: media.salesCount, updatedAt: media.updatedAt,
     };
   }
 
@@ -230,10 +233,35 @@ export default function ProductPage() {
               </span>
             </div>
           </div>
+          {(view.fileFormat || view.fileSize || view.salesCount > 0 || view.updatedAt || view.license) ? (
+            <ul className="pfacts">
+              {view.fileFormat ? <li><span>{lang === "ar" ? "الصيغة" : "Format"}</span><b>{view.fileFormat}</b></li> : null}
+              {view.fileSize ? <li><span>{lang === "ar" ? "الحجم" : "Taille"}</span><b>{view.fileSize}</b></li> : null}
+              {view.salesCount > 0 ? <li><span>{lang === "ar" ? "المبيعات" : "Ventes"}</span><b>{view.salesCount}{lang === "ar" ? " مرّة" : ""}</b></li> : null}
+              {view.updatedAt ? <li><span>{lang === "ar" ? "آخر تحديث" : "Mis à jour"}</span><b>{new Date(view.updatedAt).toLocaleDateString(lang === "ar" ? "ar-DZ" : "fr-FR")}</b></li> : null}
+              {view.license ? <li className="full"><span>{lang === "ar" ? "الترخيص / الاستخدام" : "Licence / usage"}</span><b>{view.license}</b></li> : null}
+            </ul>
+          ) : null}
+          {view.sampleUrl ? (
+            <a className="btn o s" href={view.sampleUrl} target="_blank" rel="noopener noreferrer" style={{ alignSelf: "flex-start" }}>
+              {lang === "ar" ? "👁 معاينة مجّانيّة" : "👁 Aperçu gratuit"}
+            </a>
+          ) : null}
           {view.description ? (
             <div style={{ margin: "4px 0 8px" }}>
               <span className="k" style={{ fontSize: 13, display: "block", marginBottom: 4 }}>{lang === "ar" ? "الوصف" : "Description"}</span>
               <RichText text={view.description} />
+            </div>
+          ) : null}
+          {view.tags.length > 0 ? (
+            <div className="ptags">{view.tags.map((tg, i) => <span key={i} className="ptag">#{tg}</span>)}</div>
+          ) : null}
+          {view.faq.length > 0 ? (
+            <div className="pfaq">
+              <span className="k" style={{ fontSize: 13, display: "block", marginBottom: 6 }}>{lang === "ar" ? "أسئلة شائعة" : "Questions fréquentes"}</span>
+              {view.faq.map((f, i) => (
+                <details key={i} className="pfaq-i"><summary>{f.q}</summary><p>{f.a}</p></details>
+              ))}
             </div>
           ) : null}
           {!buying ? (
