@@ -1154,3 +1154,6 @@ html[data-fs=small] .ph,html[data-fs=small] .pf{zoom:1.0638}
 .hiw [data-reveal].in{animation:hiw-rise .6s var(--ease,cubic-bezier(.2,0,0,1)) both}
 @media(max-width:760px){.hiw-tracks{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.hiw [data-reveal].in{animation:none}}
+
+/* Note d'avertissement (ex. images obligatoires à la publication) */
+.warn-note{background:#fbf3df;border:1px solid #d9a21b;color:#6b4e12;border-radius:11px;padding:11px 14px;font-size:13.5px;font-weight:600;line-height:1.55}

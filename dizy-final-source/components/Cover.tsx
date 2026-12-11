@@ -1,9 +1,10 @@
-import { COVER } from "@/lib/data";
 import { IC } from "@/lib/icons";
 import { CATS } from "@/lib/data";
 
 export function Cover({ cat, h = 150 }: { cat: number; h?: number }) {
-  const [a, b] = COVER[cat] ?? COVER[0];
+  // Dégradé vert = identité Dizy (remplace l'ancienne palette orange pour les produits sans image).
+  const a = "#3d6147";
+  const b = "#274631";
   const id = `g${cat}-${h}`;
   const ikey = CATS[cat]?.icon ?? "box";
   return (

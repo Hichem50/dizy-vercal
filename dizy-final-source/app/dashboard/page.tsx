@@ -475,6 +475,11 @@ export default function Dashboard() {
                 setSaving(false);
               }
             }}>
+              <div className="full warn-note">
+                {lang === "ar"
+                  ? "⚠️ يُمنع نشر منتج بلا صور حقيقيّة تصف المنتج — الصور إلزاميّة. المنتجات بلا صور لا تُنشَر وتُضعف ثقة المشتري."
+                  : "⚠️ Interdit de publier un produit sans images réelles le décrivant — les images sont obligatoires."}
+              </div>
               <label className="full">{t.pName}<input name="n" required maxLength={120} /></label>
               <label>{t.pCat}<select name="c">{CATS.map((c) => <option key={c.key} value={c.key}>{lang === "ar" ? c.ar : c.fr}</option>)}</select></label>
               <label>{t.pPrice}<input name="p" type="number" min="0" required inputMode="numeric" /></label>
