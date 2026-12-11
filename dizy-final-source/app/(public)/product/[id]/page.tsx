@@ -32,6 +32,9 @@ export default function ProductPage() {
   const [method, setMethod] = useState("BARIDIMOB");
   const [copied, setCopied] = useState(false);
   const [tierId, setTierId] = useState("");
+  const [coupon, setCoupon] = useState("");
+  const [couponInfo, setCouponInfo] = useState<{ discount: number; final: number } | null>(null);
+  const [couponErr, setCouponErr] = useState("");
 
   useEffect(() => {
     let on = true;
@@ -315,7 +318,7 @@ export default function ProductPage() {
                 const res = await fetch("/api/orders", {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ productId: view!.id, tierId: view!.tiers.length ? (tierId || view!.tiers[0].id) : "", method: f.get("method"), reference: f.get("ref"), receiptPath: ud.path }),
+                  body: JSON.stringify({ productId: view!.id, tierId: view!.tiers.length ? (tierId || view!.tiers[0].id) : "", couponCode: coupon, method: f.get("method"), reference: f.get("ref"), receiptPath: ud.path }),
                 });
                 const d = await res.json().catch(() => null);
                 if (res.ok) { setBuying(false); setOmsg(lang === "ar" ? "تم إرسال طلبك — في انتظار تأكيد الإدارة، ثم يظهر رابط التحميل في مكتبتك." : "Commande envoyée — en attente de confirmation ; le lien de téléchargement apparaîtra dans votre bibliothèque."); }
@@ -332,6 +335,21 @@ export default function ProductPage() {
                   <option value="REDOTPAY">RedotPay</option>
                 </select>
               </label>
+
+              <div className="coupon-row">
+                <input placeholder={lang === "ar" ? "رمز خصم (اختياري)" : "Code promo (option)"} value={coupon} dir="ltr"
+                  onChange={(e) => { setCoupon(e.target.value); setCouponInfo(null); setCouponErr(""); }} />
+                <button type="button" className="btn o s" onClick={async () => {
+                  setCouponErr(""); setCouponInfo(null);
+                  if (!coupon.trim()) return;
+                  const r = await fetch("/api/coupons/validate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ productId: view!.id, code: coupon, tierId: view!.tiers.length ? (tierId || view!.tiers[0].id) : "" }) });
+                  const d = await r.json().catch(() => null);
+                  if (d?.valid) setCouponInfo({ discount: d.discount, final: d.final });
+                  else setCouponErr(lang === "ar" ? "رمز غير صالح أو منتهٍ" : "Code invalide ou expiré");
+                }}>{lang === "ar" ? "تطبيق" : "Appliquer"}</button>
+              </div>
+              {couponInfo ? <p className="ok" style={{ margin: 0 }}>{lang === "ar" ? `خصم ${money(couponInfo.discount)} — تدفع ${money(couponInfo.final)}` : `Réduction ${money(couponInfo.discount)} — vous payez ${money(couponInfo.final)}`}</p> : null}
+              {couponErr ? <p className="err" style={{ margin: 0 }}>{couponErr}</p> : null}
 
               {payAcc && payAcc.accounts[method] ? (
                 <div className="payto">

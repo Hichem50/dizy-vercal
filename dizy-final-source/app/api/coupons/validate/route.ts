@@ -1,0 +1,41 @@
+import { NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { applyCoupon } from "@/lib/server/coupons";
+import { envError, serverError } from "@/lib/server/http";
+
+export const dynamic = "force-dynamic";
+
+// POST /api/coupons/validate { productId, code, tierId? } → aperçu de la réduction (lecture seule).
+export async function POST(req: Request) {
+  const e = envError();
+  if (e) return e;
+  try {
+    const body = await req.json().catch(() => null);
+    const productId = String(body?.productId ?? "");
+    const code = String(body?.code ?? "");
+    const tierId = String(body?.tierId ?? "");
+    if (!productId || !code) return NextResponse.json({ valid: false }, { status: 200 });
+
+    const db = createAdminClient();
+    const { data: product } = await db
+      .from("products")
+      .select("id,price,tiers,store_id,status")
+      .eq("id", productId)
+      .eq("status", "APPROVED")
+      .maybeSingle();
+    if (!product) return NextResponse.json({ valid: false }, { status: 200 });
+
+    const tiers = Array.isArray(product.tiers) ? product.tiers : [];
+    let base = Math.round(Number(product.price));
+    if (tiers.length > 0) {
+      const chosen = tiers.find((t: any) => String(t?.id) === tierId) || tiers[0];
+      base = Math.round(Number(chosen?.price ?? product.price));
+    }
+
+    const cp = await applyCoupon(product.store_id, code, base);
+    if (!cp.code || cp.discount <= 0) return NextResponse.json({ valid: false });
+    return NextResponse.json({ valid: true, discount: cp.discount, base, final: base - cp.discount });
+  } catch (err) {
+    return serverError(err);
+  }
+}

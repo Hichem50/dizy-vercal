@@ -11,6 +11,7 @@ import { MarkdownField } from "@/components/MarkdownField";
 import { SkeletonList } from "@/components/Skeleton";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { SellerStoreReviews } from "@/components/SellerStoreReviews";
+import { SellerCoupons } from "@/components/SellerCoupons";
 import { IC } from "@/lib/icons";
 import { CATS } from "@/lib/data";
 
@@ -23,8 +24,8 @@ const catIndexOf = (key: string | null) => {
   return i < 0 ? 0 : i;
 };
 
-const PAGES = ["overview", "products", "orders", "customers", "earnings", "analytics", "reviews", "store", "questions"];
-const ICN = ["grid", "box", "cart", "user", "wallet", "clock", "star", "store", "chat"];
+const PAGES = ["overview", "products", "orders", "customers", "earnings", "analytics", "reviews", "store", "questions", "coupons"];
+const ICN = ["grid", "box", "cart", "user", "wallet", "clock", "star", "store", "chat", "note"];
 const LOCK = ["products", "orders", "customers", "earnings", "analytics", "reviews"];
 
 const SUBMETHODS: { v: string; fr: string; ar: string }[] = [
@@ -735,6 +736,7 @@ export default function Dashboard() {
           ) : <Empty h={t.noRev} p={t.noRevT} />}
         </div>
         <SellerStoreReviews onToast={flash} /></>;
+      case "coupons": return <><Head title={t.nav[9]} /><SellerCoupons /></>;
       case "questions": return <><Head title={t.nav[8]} />
         <div className="card">
           {squestions.length > 0 ? (

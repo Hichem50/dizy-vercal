@@ -1191,3 +1191,7 @@ html[data-fs=small] .ph,html[data-fs=small] .pf{zoom:1.0638}
 .lickey{display:inline-flex;align-items:center;gap:6px;margin-top:5px;background:var(--tint);border:1px solid var(--pri);border-radius:8px;padding:3px 9px;font-size:12.5px;max-width:100%}
 .lickey code{font-family:ui-monospace,Menlo,monospace;color:var(--pri);word-break:break-all}
 .lickey button{border:0;background:none;cursor:pointer;color:var(--pri);font-size:14px;flex:none}
+
+/* Code promo (checkout) */
+.coupon-row{display:flex;gap:8px;align-items:stretch}
+.coupon-row input{flex:1}
