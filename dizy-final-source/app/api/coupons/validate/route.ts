@@ -19,7 +19,7 @@ export async function POST(req: Request) {
     const db = createAdminClient();
     const { data: product } = await db
       .from("products")
-      .select("id,price,tiers,store_id,status")
+      .select("id,price,tiers,pwyw_min,store_id,status")
       .eq("id", productId)
       .eq("status", "APPROVED")
       .maybeSingle();
@@ -30,6 +30,10 @@ export async function POST(req: Request) {
     if (tiers.length > 0) {
       const chosen = tiers.find((t: any) => String(t?.id) === tierId) || tiers[0];
       base = Math.round(Number(chosen?.price ?? product.price));
+    } else if (product.pwyw_min !== null && product.pwyw_min !== undefined) {
+      const pwywMin = Math.max(0, Math.round(Number(product.pwyw_min)));
+      const amount = Math.round(Number(body?.amount ?? 0));
+      base = Math.max(pwywMin, Number.isFinite(amount) ? amount : pwywMin);
     }
 
     const cp = await applyCoupon(product.store_id, code, base);

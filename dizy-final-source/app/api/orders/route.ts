@@ -72,7 +72,7 @@ export async function POST(req: Request) {
     const admin = createAdminClient();
     const { data: product } = await admin
       .from("products")
-      .select("id,price,status,tiers,store_id")
+      .select("id,price,status,tiers,pwyw_min,store_id")
       .eq("id", productId)
       .eq("status", "APPROVED")
       .maybeSingle();
@@ -87,6 +87,14 @@ export async function POST(req: Request) {
       const chosen = tiers.find((t: any) => String(t?.id) === tierId) || tiers[0];
       total = Math.round(Number(chosen?.price ?? product.price));
       tierSnap = { id: String(chosen?.id ?? ""), name: String(chosen?.name ?? ""), price: total, license: chosen?.license ?? null };
+    } else if (product.pwyw_min !== null && product.pwyw_min !== undefined) {
+      // « payez ce que vous voulez » : le montant vient de l'acheteur, mais le minimum est imposé côté serveur.
+      const pwywMin = Math.max(0, Math.round(Number(product.pwyw_min)));
+      const amount = Math.round(Number(body?.amount ?? 0));
+      if (!Number.isFinite(amount) || amount < pwywMin) {
+        return NextResponse.json({ error: "AMOUNT_TOO_LOW", min: pwywMin }, { status: 400 });
+      }
+      total = amount;
     }
 
     // Coupon (réduction recalculée côté serveur contre la boutique du produit).

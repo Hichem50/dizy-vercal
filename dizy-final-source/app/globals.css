@@ -1195,3 +1195,13 @@ html[data-fs=small] .ph,html[data-fs=small] .pf{zoom:1.0638}
 /* Code promo (checkout) */
 .coupon-row{display:flex;gap:8px;align-items:stretch}
 .coupon-row input{flex:1}
+
+/* ── « Payez ce que vous voulez » (page produit) ── */
+.pwyw{margin:14px 0 4px}
+.pwyw>label{display:block;font-size:13px;font-weight:600;color:var(--ink);margin-bottom:6px}
+.pwyw-in{display:flex;align-items:center;gap:0;max-width:220px;border:1.5px solid var(--pri);border-radius:11px;overflow:hidden;background:var(--card)}
+.pwyw-in input{flex:1;min-width:0;border:0;background:none;font:inherit;font-size:18px;font-weight:700;color:var(--pri2);padding:9px 12px;outline:none}
+.pwyw-in input::-webkit-outer-spin-button,.pwyw-in input::-webkit-inner-spin-button{opacity:.4}
+.pwyw-in .cur{padding:0 12px;font-size:13px;font-weight:700;color:var(--mut);background:var(--tint);align-self:stretch;display:flex;align-items:center}
+.pwyw-min{margin:6px 0 0;font-size:12px;color:var(--mut)}
+.pwyw-min.low{color:#b4461e;font-weight:600}

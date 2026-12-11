@@ -19,7 +19,7 @@ function catIndexOf(key: string | null) {
 
 type Faq = { q: string; a: string };
 type Tier = { id: string; name: string; price: number; license: string | null };
-type View = { id: string; name: string; catIndex: number; price: number; store: string; storeSlug: string | null; images: string[]; videoUrl: string | null; description: string | null; storeVerified: boolean; fileFormat: string | null; fileSize: string | null; license: string | null; tags: string[]; faq: Faq[]; sampleUrl: string | null; salesCount: number; updatedAt: string | null; tiers: Tier[] };
+type View = { id: string; name: string; catIndex: number; price: number; store: string; storeSlug: string | null; images: string[]; videoUrl: string | null; description: string | null; storeVerified: boolean; fileFormat: string | null; fileSize: string | null; license: string | null; tags: string[]; faq: Faq[]; sampleUrl: string | null; salesCount: number; updatedAt: string | null; tiers: Tier[]; pwywMin: number | null };
 
 export default function ProductPage() {
   const { id } = useParams<{ id: string }>();
@@ -35,6 +35,7 @@ export default function ProductPage() {
   const [coupon, setCoupon] = useState("");
   const [couponInfo, setCouponInfo] = useState<{ discount: number; final: number } | null>(null);
   const [couponErr, setCouponErr] = useState("");
+  const [pwywAmt, setPwywAmt] = useState(0); // « payez ce que vous voulez » : montant choisi par l'acheteur
 
   useEffect(() => {
     let on = true;
@@ -44,7 +45,7 @@ export default function ProductPage() {
 
   const mock = PRODUCTS.find((x) => x.id === id);
   const [state, setState] = useState<"loading" | "notfound" | CardProduct | null>(mock ? null : "loading");
-  const [media, setMedia] = useState<{ images: string[]; videoUrl: string | null; description: string | null; storeVerified: boolean; storeSlug: string | null; fileFormat: string | null; fileSize: string | null; license: string | null; tags: string[]; faq: Faq[]; sampleUrl: string | null; salesCount: number; updatedAt: string | null; tiers: Tier[] }>({ images: [], videoUrl: null, description: null, storeVerified: false, storeSlug: null, fileFormat: null, fileSize: null, license: null, tags: [], faq: [], sampleUrl: null, salesCount: 0, updatedAt: null, tiers: [] });
+  const [media, setMedia] = useState<{ images: string[]; videoUrl: string | null; description: string | null; storeVerified: boolean; storeSlug: string | null; fileFormat: string | null; fileSize: string | null; license: string | null; tags: string[]; faq: Faq[]; sampleUrl: string | null; salesCount: number; updatedAt: string | null; tiers: Tier[]; pwywMin: number | null }>({ images: [], videoUrl: null, description: null, storeVerified: false, storeSlug: null, fileFormat: null, fileSize: null, license: null, tags: [], faq: [], sampleUrl: null, salesCount: 0, updatedAt: null, tiers: [], pwywMin: null });
   const [shot, setShot] = useState(0); // image active dans la galerie
 
   type Review = { rating: number; comment: string | null; sellerReply: string | null; buyerName: string; createdAt: string };
@@ -100,7 +101,8 @@ export default function ProductPage() {
         if (d?.product) {
           const p = d.product;
           setState({ id: p.id, title: p.title, price: p.price, catIndex: catIndexOf(p.catKey), storeName: p.storeName });
-          setMedia({ images: Array.isArray(p.images) ? p.images : [], videoUrl: p.videoUrl ?? null, description: p.description ?? null, storeVerified: Boolean(p.storeVerified), storeSlug: p.storeSlug ?? null, fileFormat: p.fileFormat ?? null, fileSize: p.fileSize ?? null, license: p.license ?? null, tags: Array.isArray(p.tags) ? p.tags : [], faq: Array.isArray(p.faq) ? p.faq : [], sampleUrl: p.sampleUrl ?? null, salesCount: Number(p.salesCount ?? 0), updatedAt: p.updatedAt ?? null, tiers: Array.isArray(p.tiers) ? p.tiers : [] });
+          setMedia({ images: Array.isArray(p.images) ? p.images : [], videoUrl: p.videoUrl ?? null, description: p.description ?? null, storeVerified: Boolean(p.storeVerified), storeSlug: p.storeSlug ?? null, fileFormat: p.fileFormat ?? null, fileSize: p.fileSize ?? null, license: p.license ?? null, tags: Array.isArray(p.tags) ? p.tags : [], faq: Array.isArray(p.faq) ? p.faq : [], sampleUrl: p.sampleUrl ?? null, salesCount: Number(p.salesCount ?? 0), updatedAt: p.updatedAt ?? null, tiers: Array.isArray(p.tiers) ? p.tiers : [], pwywMin: p.pwywMin ?? null });
+          if (p.pwywMin != null) setPwywAmt(Math.max(Number(p.pwywMin), Number(p.price) || Number(p.pwywMin)));
         } else {
           setState("notfound");
         }
@@ -124,7 +126,7 @@ export default function ProductPage() {
       videoUrl: null,
       description: null,
       storeVerified: false,
-      fileFormat: null, fileSize: null, license: null, tags: [], faq: [], sampleUrl: null, salesCount: 0, updatedAt: null, tiers: [],
+      fileFormat: null, fileSize: null, license: null, tags: [], faq: [], sampleUrl: null, salesCount: 0, updatedAt: null, tiers: [], pwywMin: null,
     };
   } else if (state && state !== "loading" && state !== "notfound") {
     view = {
@@ -138,7 +140,7 @@ export default function ProductPage() {
       videoUrl: media.videoUrl,
       description: media.description,
       storeVerified: media.storeVerified,
-      fileFormat: media.fileFormat, fileSize: media.fileSize, license: media.license, tags: media.tags, faq: media.faq, sampleUrl: media.sampleUrl, salesCount: media.salesCount, updatedAt: media.updatedAt, tiers: media.tiers,
+      fileFormat: media.fileFormat, fileSize: media.fileSize, license: media.license, tags: media.tags, faq: media.faq, sampleUrl: media.sampleUrl, salesCount: media.salesCount, updatedAt: media.updatedAt, tiers: media.tiers, pwywMin: media.pwywMin,
     };
   }
 
@@ -235,8 +237,21 @@ export default function ProductPage() {
               })}
             </div>
           ) : null}
+          {view.pwywMin != null && view.tiers.length === 0 ? (
+            <div className="pwyw">
+              <label>{lang === "ar" ? "ادفع ما تراه مناسبًا" : "Payez ce que vous voulez"}</label>
+              <div className="pwyw-in">
+                <input type="number" min={view.pwywMin} step={50} value={pwywAmt || ""} dir="ltr"
+                  onChange={(e) => setPwywAmt(Math.max(0, Math.round(Number(e.target.value) || 0)))} />
+                <span className="cur">DA</span>
+              </div>
+              <p className={"pwyw-min" + (pwywAmt < (view.pwywMin || 0) ? " low" : "")}>
+                {lang === "ar" ? `الحدّ الأدنى ${money(view.pwywMin)}` : `Minimum ${money(view.pwywMin)}`}
+              </p>
+            </div>
+          ) : null}
           <div className="pbuy-price">
-            <div className="price-tag"><span className="v">{money(view.tiers.length ? (view.tiers.find((t) => t.id === tierId) || view.tiers[0]).price : view.price)}</span></div>
+            <div className="price-tag"><span className="v">{money(view.tiers.length ? (view.tiers.find((t) => t.id === tierId) || view.tiers[0]).price : (view.pwywMin != null ? Math.max(view.pwywMin, pwywAmt) : view.price))}</span></div>
             <div className="psigs">
               {revs.count > 0 ? (
                 <span className="psig psig-rate">★ {revs.average.toFixed(1)} <em>({revs.count})</em></span>
@@ -318,11 +333,12 @@ export default function ProductPage() {
                 const res = await fetch("/api/orders", {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ productId: view!.id, tierId: view!.tiers.length ? (tierId || view!.tiers[0].id) : "", couponCode: coupon, method: f.get("method"), reference: f.get("ref"), receiptPath: ud.path }),
+                  body: JSON.stringify({ productId: view!.id, tierId: view!.tiers.length ? (tierId || view!.tiers[0].id) : "", amount: (view!.pwywMin != null && view!.tiers.length === 0) ? pwywAmt : undefined, couponCode: coupon, method: f.get("method"), reference: f.get("ref"), receiptPath: ud.path }),
                 });
                 const d = await res.json().catch(() => null);
                 if (res.ok) { setBuying(false); setOmsg(lang === "ar" ? "تم إرسال طلبك — في انتظار تأكيد الإدارة، ثم يظهر رابط التحميل في مكتبتك." : "Commande envoyée — en attente de confirmation ; le lien de téléchargement apparaîtra dans votre bibliothèque."); }
                 else if (res.status === 401) { setOerr(lang === "ar" ? "سجّل الدخول أولاً للشراء." : "Connectez-vous pour acheter."); }
+                else if (d?.error === "AMOUNT_TOO_LOW") { setOerr(lang === "ar" ? `المبلغ أقل من الحدّ الأدنى (${money(d?.min ?? 0)}).` : `Montant inférieur au minimum (${money(d?.min ?? 0)}).`); }
                 else { setOerr(d?.message || d?.error || "Erreur"); }
               } finally {
                 setSending(false);
@@ -342,7 +358,7 @@ export default function ProductPage() {
                 <button type="button" className="btn o s" onClick={async () => {
                   setCouponErr(""); setCouponInfo(null);
                   if (!coupon.trim()) return;
-                  const r = await fetch("/api/coupons/validate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ productId: view!.id, code: coupon, tierId: view!.tiers.length ? (tierId || view!.tiers[0].id) : "" }) });
+                  const r = await fetch("/api/coupons/validate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ productId: view!.id, code: coupon, tierId: view!.tiers.length ? (tierId || view!.tiers[0].id) : "", amount: (view!.pwywMin != null && view!.tiers.length === 0) ? pwywAmt : undefined }) });
                   const d = await r.json().catch(() => null);
                   if (d?.valid) setCouponInfo({ discount: d.discount, final: d.final });
                   else setCouponErr(lang === "ar" ? "رمز غير صالح أو منتهٍ" : "Code invalide ou expiré");

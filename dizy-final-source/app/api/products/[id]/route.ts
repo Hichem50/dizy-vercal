@@ -80,6 +80,9 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     if (Array.isArray(body?.tags)) patch.tags = body.tags.map((x: any) => String(x).trim().slice(0, 30)).filter(Boolean).slice(0, 10);
     if (Array.isArray(body?.faq)) patch.faq = body.faq.map((f: any) => ({ q: String(f?.q ?? "").trim().slice(0, 160), a: String(f?.a ?? "").trim().slice(0, 600) })).filter((f: any) => f.q && f.a).slice(0, 12);
     if (Array.isArray(body?.tiers)) patch.tiers = normalizeTiers(body.tiers);
+    if (body?.pwywMin !== undefined) {
+      patch.pwyw_min = body.pwywMin === null || body.pwywMin === "" ? null : Math.max(0, Math.round(Number(body.pwywMin)));
+    }
 
     const { error } = await admin.from("products").update(patch).eq("id", params.id);
     if (error) return NextResponse.json({ error: "UPDATE_FAILED", message: error.message }, { status: 500 });

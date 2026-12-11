@@ -3,7 +3,7 @@ import { CATS } from "@/lib/data";
 
 // Champs renvoyés par l'API produit (avec boutique + catégorie).
 export const PRODUCT_SELECT =
-  "id,title,price,description,status,preview_urls,video_url,created_at,updated_at,sales_count,file_format,file_size,license,tags,faq,sample_url,tiers,stores(name,slug,status,verified),categories(slug)";
+  "id,title,price,description,status,preview_urls,video_url,created_at,updated_at,sales_count,file_format,file_size,license,tags,faq,sample_url,tiers,pwyw_min,stores(name,slug,status,verified),categories(slug)";
 
 export type FaqItem = { q: string; a: string };
 export type Tier = { id: string; name: string; price: number; license: string | null };
@@ -31,6 +31,8 @@ export type ApiProduct = {
   salesCount: number;
   updatedAt: string | null;
   tiers: Tier[];
+  // « payez ce que vous voulez » : prix minimum fixé par le vendeur (null = désactivé).
+  pwywMin: number | null;
 };
 
 export function toApiProduct(row: any): ApiProduct {
@@ -64,6 +66,7 @@ export function toApiProduct(row: any): ApiProduct {
           .filter((t: Tier) => t.id && t.name && Number.isFinite(t.price) && t.price >= 0)
           .slice(0, 6)
       : [],
+    pwywMin: row.pwyw_min == null ? null : Math.max(0, Math.round(Number(row.pwyw_min))),
   };
 }
 

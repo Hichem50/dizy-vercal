@@ -81,6 +81,11 @@ export async function POST(req: Request) {
       : [];
     const sampleUrl = body?.sampleUrl ? String(body.sampleUrl).trim().slice(0, 500) : null;
     const tiers = normalizeTiers(body?.tiers);
+    // « payez ce que vous voulez » : prix minimum (null = désactivé). Ignoré si des paliers existent.
+    const pwywRaw = body?.pwywMin;
+    const pwywMin = pwywRaw === null || pwywRaw === undefined || pwywRaw === "" || tiers.length > 0
+      ? null
+      : Math.max(0, Math.round(Number(pwywRaw)));
 
     if (!title || title.length > 120 || !Number.isFinite(price) || price < 0) {
       return NextResponse.json({ error: "INVALID_INPUT" }, { status: 400 });
@@ -160,6 +165,7 @@ export async function POST(req: Request) {
         faq,
         sample_url: sampleUrl,
         tiers,
+        pwyw_min: Number.isFinite(pwywMin as number) ? pwywMin : null,
         status: "PENDING",
       })
       .select(PRODUCT_SELECT)
