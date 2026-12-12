@@ -15,7 +15,8 @@ import { SellerCoupons } from "@/components/SellerCoupons";
 import { IC } from "@/lib/icons";
 import { CATS } from "@/lib/data";
 
-type DProd = { id: string; title: string; catIndex: number; price: number; status: string; description: string | null };
+type DTier = { id?: string; name: string; price: number; license: string | null };
+type DProd = { id: string; title: string; catIndex: number; price: number; status: string; description: string | null; license: string | null; sampleUrl: string | null; fileFormat: string | null; fileSize: string | null; tags: string[]; faq: { q: string; a: string }[]; tiers: DTier[]; pwywMin: number | null };
 
 // Vercel limite le corps d'une requête à ~4,5 Mo : on refuse plus gros côté client avec un message utile.
 const MAX_UPLOAD = 4.5 * 1024 * 1024;
@@ -23,6 +24,42 @@ const catIndexOf = (key: string | null) => {
   const i = CATS.findIndex((c) => c.key === key);
   return i < 0 ? 0 : i;
 };
+
+// Mappe un produit renvoyé par l'API vers la forme interne du tableau de bord (avec paliers, licence, etc.).
+const toDProd = (p: any): DProd => ({
+  id: p.id,
+  title: p.title,
+  catIndex: catIndexOf(p.catKey),
+  price: p.price,
+  status: p.status,
+  description: p.description ?? null,
+  license: p.license ?? null,
+  sampleUrl: p.sampleUrl ?? null,
+  fileFormat: p.fileFormat ?? null,
+  fileSize: p.fileSize ?? null,
+  tags: Array.isArray(p.tags) ? p.tags : [],
+  faq: Array.isArray(p.faq) ? p.faq : [],
+  tiers: Array.isArray(p.tiers) ? p.tiers : [],
+  pwywMin: p.pwywMin ?? null,
+});
+
+// Dimensions d'image recommandées par type de produit (pour un affichage homogène du marketplace).
+type ImgSpec = { ratio: string; ar: string; fr: string };
+const IMG_SPEC: Record<string, ImgSpec> = {
+  ebooks: { ratio: "2 / 3", ar: "غلاف كتاب — عموديّ 2:3 (مثال 1200×1800)", fr: "Couverture livre — portrait 2:3 (ex. 1200×1800)" },
+  islamic: { ratio: "2 / 3", ar: "غلاف — عموديّ 2:3 (مثال 1200×1800)", fr: "Couverture — portrait 2:3 (ex. 1200×1800)" },
+  kids: { ratio: "2 / 3", ar: "غلاف — عموديّ 2:3 (مثال 1200×1800)", fr: "Couverture — portrait 2:3 (ex. 1200×1800)" },
+  courses: { ratio: "16 / 9", ar: "دورة — أفقيّ 16:9 (مثال 1280×720)", fr: "Cours — paysage 16:9 (ex. 1280×720)" },
+  video: { ratio: "16 / 9", ar: "فيديو — أفقيّ 16:9 (مثال 1280×720)", fr: "Vidéo — paysage 16:9 (ex. 1280×720)" },
+  code: { ratio: "16 / 9", ar: "لقطة شاشة — أفقيّ 16:9 (مثال 1600×900)", fr: "Capture — paysage 16:9 (ex. 1600×900)" },
+  software: { ratio: "16 / 9", ar: "لقطة شاشة — أفقيّ 16:9 (مثال 1600×900)", fr: "Capture — paysage 16:9 (ex. 1600×900)" },
+  icons: { ratio: "1 / 1", ar: "أيقونات — مربّع 1:1 (مثال 1000×1000)", fr: "Icônes — carré 1:1 (ex. 1000×1000)" },
+  audio: { ratio: "1 / 1", ar: "غلاف صوتي — مربّع 1:1 (مثال 1400×1400)", fr: "Pochette — carré 1:1 (ex. 1400×1400)" },
+  fonts: { ratio: "3 / 2", ar: "عيّنة خطّ — أفقيّ 3:2 (مثال 1500×1000)", fr: "Spécimen — paysage 3:2 (ex. 1500×1000)" },
+  giftcards: { ratio: "8 / 5", ar: "بطاقة — أفقيّ ~1.6:1 (مثال 1600×1000)", fr: "Carte — ~1,6:1 (ex. 1600×1000)" },
+  accounts: { ratio: "3 / 2", ar: "أفقيّ 3:2 (مثال 1500×1000)", fr: "Paysage 3:2 (ex. 1500×1000)" },
+};
+const IMG_DEFAULT: ImgSpec = { ratio: "4 / 3", ar: "أفقيّ 4:3 (مثال 1600×1200)", fr: "Paysage 4:3 (ex. 1600×1200)" };
 
 const PAGES = ["overview", "products", "orders", "customers", "earnings", "analytics", "reviews", "store", "questions", "coupons"];
 const ICN = ["grid", "box", "cart", "user", "wallet", "clock", "star", "store", "chat", "note"];
@@ -49,6 +86,22 @@ export default function Dashboard() {
   const [saving, setSaving] = useState(false);
   const [fileMode, setFileMode] = useState<"file" | "link">("file");
   const [newPct, setNewPct] = useState(0);
+  const [newCat, setNewCat] = useState<string>(CATS[0]?.key ?? ""); // catégorie choisie dans le formulaire d'ajout (pour l'indice de dimensions)
+  const [draft, setDraft] = useState<Record<string, string> | null>(null); // brouillon de produit en cours
+  const [hasDraft, setHasDraft] = useState(false);
+  const DRAFT_KEY = "dizy_product_draft";
+  const readDraft = (): Record<string, string> | null => { try { const r = localStorage.getItem(DRAFT_KEY); return r ? JSON.parse(r) : null; } catch { return null; } };
+  const saveDraft = (formEl: HTMLFormElement) => {
+    try {
+      const f = new FormData(formEl);
+      const d: Record<string, string> = {};
+      ["n", "c", "p", "d", "ff", "fsz", "lic", "sample", "tags", "faq", "tiers_txt", "pwyw", "keys"].forEach((k) => { d[k] = String(f.get(k) ?? ""); });
+      if (d.n || d.d || d.p || d.tiers_txt) { localStorage.setItem(DRAFT_KEY, JSON.stringify(d)); setHasDraft(true); }
+    } catch {}
+  };
+  const clearDraft = () => { try { localStorage.removeItem(DRAFT_KEY); } catch {} setHasDraft(false); setDraft(null); };
+  const openAdd = () => { const d = readDraft(); setDraft(d); setNewCat(d?.c || CATS[0]?.key || ""); setAdding(true); setPage("products"); };
+  useEffect(() => { if (readDraft()) setHasDraft(true); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
   // Mesure la complétude de l'annonce (encourage des fiches riches).
   function computeComplete(formEl: HTMLFormElement) {
     const f = new FormData(formEl);
@@ -83,14 +136,7 @@ export default function Dashboard() {
       .then((r) => r.json())
       .then((d) => {
         if (!on) return;
-        const list: DProd[] = (d.products ?? []).map((p: any) => ({
-          id: p.id,
-          title: p.title,
-          catIndex: catIndexOf(p.catKey),
-          price: p.price,
-          status: p.status,
-          description: p.description ?? null,
-        }));
+        const list: DProd[] = (d.products ?? []).map((p: any) => toDProd(p));
         setProds(list);
       })
       .catch(() => {});
@@ -373,7 +419,7 @@ export default function Dashboard() {
     return <div className="dtop"><div><h1 style={{ fontSize: 24 }}>{title}</h1>{s ? <p className="k" style={{ marginTop: 4 }}>{s}</p> : null}</div>{btn}</div>;
   }
 
-  const addBtn = <button className="btn" onClick={() => { setAdding(true); setPage("products"); }}>{I("box")}{t.addProduct}</button>;
+  const addBtn = <button className="btn" onClick={() => openAdd()}>{I("box")}{t.addProduct}</button>;
 
   function content() {
     if (page === "activate") return <Activate />;
@@ -409,7 +455,7 @@ export default function Dashboard() {
         if (adding)
           return (<>
             <Head title={t.nav[1]} />
-            <form className="card dform" onInput={(e) => computeComplete(e.currentTarget)} onSubmit={async (e) => {
+            <form className="card dform" onInput={(e) => { computeComplete(e.currentTarget); saveDraft(e.currentTarget); }} onSubmit={async (e) => {
               e.preventDefault();
               if (saving) return;
               const formEl = e.currentTarget;
@@ -489,8 +535,9 @@ export default function Dashboard() {
                 const d = await res.json().catch(() => null);
                 if (res.ok && d?.product) {
                   const p = d.product;
-                  setProds((x) => [{ id: p.id, title: p.title, catIndex: catIndexOf(p.catKey), price: p.price, status: p.status, description: p.description ?? null }, ...x]);
+                  setProds((x) => [toDProd(p), ...x]);
                   setAdding(false);
+                  clearDraft();
                   flash(t.pOk);
                 } else {
                   flash(d?.message || (d?.error ? String(d.error).slice(0, 90) : "Erreur"));
@@ -504,12 +551,16 @@ export default function Dashboard() {
                   ? "⚠️ يُمنع نشر منتج بلا صور حقيقيّة تصف المنتج — الصور إلزاميّة. المنتجات بلا صور لا تُنشَر وتُضعف ثقة المشتري."
                   : "⚠️ Interdit de publier un produit sans images réelles le décrivant — les images sont obligatoires."}
               </div>
-              <label className="full">{t.pName}<input name="n" required maxLength={120} /></label>
-              <label>{t.pCat}<select name="c">{CATS.map((c) => <option key={c.key} value={c.key}>{lang === "ar" ? c.ar : c.fr}</option>)}</select></label>
-              <label>{t.pPrice}<input name="p" type="number" min="0" required inputMode="numeric" /></label>
-              <div className="full"><label style={{ marginBottom: 6 }}>{t.pDesc}</label><MarkdownField name="d" lang={lang === "ar" ? "ar" : "fr"} placeholder={lang === "ar" ? "اشرح منتجك… استعمل أزرار التنسيق للعناوين والقوائم." : "Décrivez votre produit… utilisez la barre d'outils pour mettre en forme."} /></div>
+              <label className="full">{t.pName}<input name="n" required maxLength={120} defaultValue={draft?.n ?? ""} /></label>
+              <label>{t.pCat}<select name="c" defaultValue={draft?.c || CATS[0]?.key} onChange={(e) => setNewCat(e.target.value)}>{CATS.map((c) => <option key={c.key} value={c.key}>{lang === "ar" ? c.ar : c.fr}</option>)}</select></label>
+              <label>{t.pPrice}<input name="p" type="number" min="0" required inputMode="numeric" defaultValue={draft?.p ?? ""} /></label>
+              <div className="full"><label style={{ marginBottom: 6 }}>{t.pDesc}</label><MarkdownField name="d" lang={lang === "ar" ? "ar" : "fr"} defaultValue={draft?.d ?? ""} placeholder={lang === "ar" ? "اشرح منتجك… استعمل أزرار التنسيق للعناوين والقوائم." : "Décrivez votre produit… utilisez la barre d'outils pour mettre en forme."} /></div>
               <div className="full">
                 <label style={{ marginBottom: 8 }}>{lang === "ar" ? "صور المنتج (يُنصح بـ 5 صور، حتى 8)" : "Images du produit (5 recommandées, jusqu'à 8)"}</label>
+                <div className="imgspec-note">
+                  <span className="imgspec-ratio" style={{ aspectRatio: (IMG_SPEC[newCat] ?? IMG_DEFAULT).ratio }} aria-hidden />
+                  <span>📐 {lang === "ar" ? "الأبعاد الموصى بها لهذه الفئة: " : "Dimensions recommandées : "}<b>{lang === "ar" ? (IMG_SPEC[newCat] ?? IMG_DEFAULT).ar : (IMG_SPEC[newCat] ?? IMG_DEFAULT).fr}</b>. {lang === "ar" ? "استعمل نفس الأبعاد لكلّ صور المنتج ليبدو العرض أنيقًا ومنظّمًا." : "Gardez les mêmes dimensions pour toutes les images, pour un rendu homogène."}</span>
+                </div>
                 <div className="drop imgdrop">
                   <div className="imgdrop-h">
                     <svg className="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM3 16l5-5 4 4 3-3 6 6" strokeLinecap="round" strokeLinejoin="round" /><circle cx="9" cy="9" r="1.6" /></svg>
@@ -542,28 +593,28 @@ export default function Dashboard() {
               <div className="full" style={{ borderTop: "1px solid var(--bd)", paddingTop: 14, marginTop: 4 }}>
                 <label style={{ marginBottom: 8 }}>{lang === "ar" ? "تفاصيل احترافيّة (تعزّز الثقة والاكتشاف)" : "Détails pro (confiance & découverte)"}</label>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                  <label>{lang === "ar" ? "صيغة الملفّ" : "Format"}<input name="ff" placeholder="PDF, ZIP, PSD…" /></label>
-                  <label>{lang === "ar" ? "الحجم" : "Taille"}<input name="fsz" placeholder={lang === "ar" ? "مثال: 12 ميغابايت" : "ex. 12 Mo"} /></label>
+                  <label>{lang === "ar" ? "صيغة الملفّ" : "Format"}<input name="ff" placeholder="PDF, ZIP, PSD…" defaultValue={draft?.ff ?? ""} /></label>
+                  <label>{lang === "ar" ? "الحجم" : "Taille"}<input name="fsz" placeholder={lang === "ar" ? "مثال: 12 ميغابايت" : "ex. 12 Mo"} defaultValue={draft?.fsz ?? ""} /></label>
                 </div>
                 <label style={{ marginTop: 10, display: "block" }}>{lang === "ar" ? "الترخيص / الاستخدام" : "Licence / usage"}
-                  <select name="lic">
+                  <select name="lic" defaultValue={draft?.lic ?? ""}>
                     <option value="">{lang === "ar" ? "— بدون تحديد —" : "— non précisé —"}</option>
                     <option value={lang === "ar" ? "استخدام شخصيّ فقط" : "Usage personnel uniquement"}>{lang === "ar" ? "استخدام شخصيّ فقط" : "Usage personnel"}</option>
                     <option value={lang === "ar" ? "استخدام تجاريّ مسموح" : "Usage commercial autorisé"}>{lang === "ar" ? "استخدام تجاريّ مسموح" : "Usage commercial"}</option>
                     <option value={lang === "ar" ? "ترخيص موسّع" : "Licence étendue"}>{lang === "ar" ? "ترخيص موسّع" : "Licence étendue"}</option>
                   </select>
                 </label>
-                <label style={{ marginTop: 10, display: "block" }}>{lang === "ar" ? "رابط معاينة/عيّنة مجّانيّة (اختياريّ)" : "Lien d'aperçu/échantillon gratuit (option)"}<input name="sample" type="url" dir="ltr" placeholder="https://…" /></label>
-                <label style={{ marginTop: 10, display: "block" }}>{lang === "ar" ? "وسوم (كلمات مفتاحيّة، مفصولة بفواصل)" : "Tags (mots-clés, séparés par des virgules)"}<input name="tags" placeholder={lang === "ar" ? "تصميم, قالب, انستغرام" : "design, template, instagram"} /></label>
-                <label style={{ marginTop: 10, display: "block" }}>{lang === "ar" ? "أسئلة شائعة (سطر لكلّ سؤال: السؤال | الجواب)" : "FAQ (une ligne : question | réponse)"}<textarea name="faq" rows={3} placeholder={lang === "ar" ? "هل يعمل على ويندوز؟ | نعم، على كلّ الأنظمة." : "Compatible Windows ? | Oui."} /></label>
+                <label style={{ marginTop: 10, display: "block" }}>{lang === "ar" ? "رابط معاينة/عيّنة مجّانيّة (اختياريّ)" : "Lien d'aperçu/échantillon gratuit (option)"}<input name="sample" type="url" dir="ltr" placeholder="https://…" defaultValue={draft?.sample ?? ""} /></label>
+                <label style={{ marginTop: 10, display: "block" }}>{lang === "ar" ? "وسوم (كلمات مفتاحيّة، مفصولة بفواصل)" : "Tags (mots-clés, séparés par des virgules)"}<input name="tags" placeholder={lang === "ar" ? "تصميم, قالب, انستغرام" : "design, template, instagram"} defaultValue={draft?.tags ?? ""} /></label>
+                <label style={{ marginTop: 10, display: "block" }}>{lang === "ar" ? "أسئلة شائعة (سطر لكلّ سؤال: السؤال | الجواب)" : "FAQ (une ligne : question | réponse)"}<textarea name="faq" rows={3} defaultValue={draft?.faq ?? ""} placeholder={lang === "ar" ? "هل يعمل على ويندوز؟ | نعم، على كلّ الأنظمة." : "Compatible Windows ? | Oui."} /></label>
                 <label style={{ marginTop: 10, display: "block" }}>{lang === "ar" ? "مستويات/تراخيص (اختياريّ — سطر لكلّ مستوى: الاسم | السعر | الترخيص)" : "Paliers / licences (option — une ligne : nom | prix | licence)"}
-                  <textarea name="tiers_txt" rows={3} dir="auto" placeholder={lang === "ar" ? "رخصة شخصيّة | 500 | استخدام شخصيّ\nرخصة تجاريّة | 1500 | استخدام تجاريّ" : "Licence perso | 500 | usage personnel\nLicence pro | 1500 | usage commercial"} />
+                  <textarea name="tiers_txt" rows={3} dir="auto" defaultValue={draft?.tiers_txt ?? ""} placeholder={lang === "ar" ? "رخصة شخصيّة | 500 | استخدام شخصيّ\nرخصة تجاريّة | 1500 | استخدام تجاريّ" : "Licence perso | 500 | usage personnel\nLicence pro | 1500 | usage commercial"} />
                 </label>
                 <small style={{ color: "var(--mut)", display: "block", marginTop: 4 }}>{lang === "ar" ? "إن أضفت مستويات، يختار المشتري منها والسعر يتبع المستوى. اتركه فارغًا لسعر واحد." : "Avec des paliers, l'acheteur choisit et le prix suit le palier. Laissez vide pour un prix unique."}</small>
-                <label style={{ marginTop: 12, display: "block" }}>{lang === "ar" ? "ادفع ما تشاء (اختياريّ — أدنى مبلغ بالدينار)" : "Payez ce que vous voulez (option — montant minimum en DA)"}<input name="pwyw" type="number" min={0} step={50} dir="ltr" placeholder={lang === "ar" ? "مثال: 300" : "ex. 300"} /></label>
+                <label style={{ marginTop: 12, display: "block" }}>{lang === "ar" ? "ادفع ما تشاء (اختياريّ — أدنى مبلغ بالدينار)" : "Payez ce que vous voulez (option — montant minimum en DA)"}<input name="pwyw" type="number" min={0} step={50} dir="ltr" defaultValue={draft?.pwyw ?? ""} placeholder={lang === "ar" ? "مثال: 300" : "ex. 300"} /></label>
                 <small style={{ color: "var(--mut)", display: "block", marginTop: 4 }}>{lang === "ar" ? "يترك المشتري يختار مبلغه (لا يقلّ عن الحدّ الأدنى). يُتجاهَل إن وُجدت مستويات." : "Laisse l'acheteur choisir son montant (≥ minimum). Ignoré s'il y a des paliers."}</small>
                 <label style={{ marginTop: 12, display: "block" }}>{lang === "ar" ? "مفاتيح/سيريال (اختياريّ — مفتاح لكلّ سطر، يُسلَّم تلقائيًّا عند كلّ بيع)" : "Clés / série (option — une par ligne, livrée auto à chaque vente)"}
-                  <textarea name="keys" rows={3} dir="ltr" placeholder={"XXXX-XXXX-XXXX-0001\nXXXX-XXXX-XXXX-0002"} />
+                  <textarea name="keys" rows={3} dir="ltr" defaultValue={draft?.keys ?? ""} placeholder={"XXXX-XXXX-XXXX-0001\nXXXX-XXXX-XXXX-0002"} />
                 </label>
                 <small style={{ color: "var(--mut)", display: "block", marginTop: 4 }}>{lang === "ar" ? "لكلّ عملية بيع يُمنَح المشتري مفتاحًا فريدًا من المخزون. يظهر في مكتبته بعد تأكيد الدفع." : "Chaque vente attribue une clé unique du stock, affichée dans la bibliothèque après paiement."}</small>
               </div>
@@ -576,6 +627,18 @@ export default function Dashboard() {
           </>);
         return (<>
           <Head title={t.nav[1]} btn={addBtn} />
+          {hasDraft && !editProd ? (
+            <div className="draft-note">
+              <div className="draft-note-tx">
+                <b>{lang === "ar" ? "📝 لديك منتج غير مكتمل" : "📝 Produit non terminé"}</b>
+                <span>{lang === "ar" ? "حفظنا ما كتبته. أكمل نشره الآن (ستحتاج لإعادة إرفاق الصور/الملفّات)." : "Votre saisie est sauvegardée. Terminez la publication (il faudra réattacher les images/fichiers)."}</span>
+              </div>
+              <div className="draft-note-actions">
+                <button className="btn s" type="button" onClick={() => openAdd()}>{lang === "ar" ? "أكمل" : "Reprendre"}</button>
+                <button className="btn o s" type="button" onClick={() => clearDraft()}>{lang === "ar" ? "حذف" : "Supprimer"}</button>
+              </div>
+            </div>
+          ) : null}
           {editProd ? (
             <form className="card dform" key={editProd.id} onSubmit={async (e) => {
               e.preventDefault();
@@ -587,6 +650,15 @@ export default function Dashboard() {
               const price = Number(f.get("p"));
               const description = String(f.get("d") || "");
               const patch: Record<string, any> = { title, categoryKey, price, description };
+              // Détails pro (prix des paliers/licence inclus) : préremplis puis renvoyés pour ne rien perdre.
+              patch.license = String(f.get("lic") || "").trim();
+              patch.sampleUrl = String(f.get("sample") || "").trim();
+              patch.fileFormat = String(f.get("ff") || "").trim();
+              patch.fileSize = String(f.get("fsz") || "").trim();
+              patch.tags = String(f.get("tags") || "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 10);
+              patch.faq = String(f.get("faq") || "").split("\n").map((line) => { const i = line.indexOf("|"); return i < 0 ? { q: "", a: "" } : { q: line.slice(0, i).trim(), a: line.slice(i + 1).trim() }; }).filter((x) => x.q && x.a).slice(0, 12);
+              patch.tiers = String(f.get("tiers_txt") || "").split("\n").map((line) => { const parts = line.split("|").map((s) => s.trim()); return { name: parts[0] || "", price: Number(parts[1] || 0), license: parts[2] || "" }; }).filter((x) => x.name && Number.isFinite(x.price) && x.price >= 0).slice(0, 6);
+              { const pw = String(f.get("pwyw") || "").trim(); patch.pwywMin = pw === "" ? null : Number(pw); }
               setSaving(true);
               try {
                 // Nouvelles images (optionnel) → remplacent les anciennes.
@@ -622,7 +694,7 @@ export default function Dashboard() {
                 }
                 const res = await fetch(`/api/products/${editProd!.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
                 if (res.ok) {
-                  setProds((x) => x.map((q) => (q.id === editProd!.id ? { ...q, title, price, catIndex: catIndexOf(categoryKey), description } : q)));
+                  setProds((x) => x.map((q) => (q.id === editProd!.id ? { ...q, title, price, catIndex: catIndexOf(categoryKey), description, license: patch.license || null, sampleUrl: patch.sampleUrl || null, fileFormat: patch.fileFormat || null, fileSize: patch.fileSize || null, tags: patch.tags, faq: patch.faq, tiers: patch.tiers, pwywMin: patch.pwywMin } : q)));
                   setEditProd(null); setEditFileMode("keep"); flash(t.saved); loadOverview();
                 } else { const d = await res.json().catch(() => null); flash(d?.message || "Erreur"); }
               } finally { setSaving(false); }
@@ -646,6 +718,22 @@ export default function Dashboard() {
                 </div>
                 {editFileMode === "file" ? <input name="file" type="file" /> : null}
                 {editFileMode === "link" ? <input name="link" type="url" dir="ltr" placeholder="https://drive.google.com/…" /> : null}
+              </div>
+              <div className="full" style={{ borderTop: "1px solid var(--bd)", paddingTop: 14, marginTop: 4 }}>
+                <label style={{ marginBottom: 8 }}>{lang === "ar" ? "تفاصيل احترافيّة (تعزّز الثقة والاكتشاف)" : "Détails pro (confiance & découverte)"}</label>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                  <label>{lang === "ar" ? "صيغة الملفّ" : "Format"}<input name="ff" placeholder="PDF, ZIP, PSD…" defaultValue={editProd.fileFormat ?? ""} /></label>
+                  <label>{lang === "ar" ? "الحجم" : "Taille"}<input name="fsz" placeholder={lang === "ar" ? "مثال: 12 ميغابايت" : "ex. 12 Mo"} defaultValue={editProd.fileSize ?? ""} /></label>
+                </div>
+                <label style={{ marginTop: 10, display: "block" }}>{lang === "ar" ? "الترخيص / الاستخدام" : "Licence / usage"}<input name="lic" defaultValue={editProd.license ?? ""} placeholder={lang === "ar" ? "مثال: استخدام شخصيّ فقط" : "ex. Usage personnel"} /></label>
+                <label style={{ marginTop: 10, display: "block" }}>{lang === "ar" ? "رابط معاينة/عيّنة مجّانيّة (اختياريّ)" : "Lien d'aperçu/échantillon gratuit (option)"}<input name="sample" type="url" dir="ltr" placeholder="https://…" defaultValue={editProd.sampleUrl ?? ""} /></label>
+                <label style={{ marginTop: 10, display: "block" }}>{lang === "ar" ? "وسوم (كلمات مفتاحيّة، مفصولة بفواصل)" : "Tags (séparés par des virgules)"}<input name="tags" defaultValue={editProd.tags.join(", ")} placeholder={lang === "ar" ? "تصميم, قالب, انستغرام" : "design, template"} /></label>
+                <label style={{ marginTop: 10, display: "block" }}>{lang === "ar" ? "أسئلة شائعة (سطر لكلّ سؤال: السؤال | الجواب)" : "FAQ (une ligne : question | réponse)"}<textarea name="faq" rows={3} defaultValue={editProd.faq.map((x) => `${x.q} | ${x.a}`).join("\n")} /></label>
+                <label style={{ marginTop: 10, display: "block" }}>{lang === "ar" ? "مستويات/تراخيص (سطر لكلّ مستوى: الاسم | السعر | الترخيص)" : "Paliers / licences (une ligne : nom | prix | licence)"}
+                  <textarea name="tiers_txt" rows={3} dir="auto" defaultValue={editProd.tiers.map((x) => `${x.name} | ${x.price}${x.license ? " | " + x.license : ""}`).join("\n")} placeholder={lang === "ar" ? "رخصة شخصيّة | 500 | استخدام شخصيّ" : "Licence perso | 500 | usage personnel"} />
+                </label>
+                <small style={{ color: "var(--mut)", display: "block", marginTop: 4 }}>{lang === "ar" ? "⚠️ إن أضفت مستويات، السعر يتبع المستوى (لا سعر المنتج). تأكّد من وضع سعر صحيح لكلّ مستوى. اتركه فارغًا لسعر واحد." : "⚠️ Avec des paliers, le prix suit le palier (pas le prix du produit). Mettez un prix correct par palier. Laissez vide pour un prix unique."}</small>
+                <label style={{ marginTop: 12, display: "block" }}>{lang === "ar" ? "ادفع ما تشاء (اختياريّ — أدنى مبلغ بالدينار)" : "Payez ce que vous voulez (option — minimum en DA)"}<input name="pwyw" type="number" min={0} step={50} dir="ltr" defaultValue={editProd.pwywMin ?? ""} placeholder={lang === "ar" ? "مثال: 300" : "ex. 300"} /></label>
               </div>
               <div className="full row" style={{ justifyContent: "flex-start" }}><button className="btn" type="submit" disabled={saving}>{saving ? (lang === "ar" ? "جارٍ الحفظ…" : "…") : t.save}</button><button className="btn o" type="button" onClick={() => { setEditProd(null); setEditFileMode("keep"); }} disabled={saving}>{t.cancel}</button></div>
             </form>

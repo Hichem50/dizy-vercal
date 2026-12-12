@@ -50,6 +50,7 @@ export default function ProductPage() {
   const [state, setState] = useState<"loading" | "notfound" | CardProduct | null>(mock ? null : "loading");
   const [media, setMedia] = useState<{ images: string[]; videoUrl: string | null; description: string | null; storeVerified: boolean; storeSlug: string | null; fileFormat: string | null; fileSize: string | null; license: string | null; tags: string[]; faq: Faq[]; sampleUrl: string | null; salesCount: number; updatedAt: string | null; tiers: Tier[]; pwywMin: number | null }>({ images: [], videoUrl: null, description: null, storeVerified: false, storeSlug: null, fileFormat: null, fileSize: null, license: null, tags: [], faq: [], sampleUrl: null, salesCount: 0, updatedAt: null, tiers: [], pwywMin: null });
   const [shot, setShot] = useState(0); // image active dans la galerie
+  const [zoom, setZoom] = useState(false); // vue zoom plein écran
   const touchX = useRef(0); // début du geste de balayage (swipe) dans la galerie
   const nextShot = (dir: number) => setShot((s) => { const imgs = view?.images ?? []; const n = imgs.length; return n ? (s + dir + n) % n : 0; });
 
@@ -117,6 +118,15 @@ export default function ProductPage() {
       on = false;
     };
   }, [id, mock]);
+
+  // Vue zoom : flèches + Échap au clavier.
+  useEffect(() => {
+    if (!zoom) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setZoom(false); else if (e.key === "ArrowRight") nextShot(1); else if (e.key === "ArrowLeft") nextShot(-1); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zoom]);
 
   let view: View | null = null;
   if (mock) {
@@ -196,12 +206,20 @@ export default function ProductPage() {
                 onTouchStart={(e) => { touchX.current = e.changedTouches[0].clientX; }}
                 onTouchEnd={(e) => { const dx = e.changedTouches[0].clientX - touchX.current; if (Math.abs(dx) > 40) nextShot(dx < 0 ? 1 : -1); }}
               >
-                <img src={view.images[Math.min(shot, view.images.length - 1)]} alt={view.name} />
+                <img className="gal-img" src={view.images[Math.min(shot, view.images.length - 1)]} alt={view.name} onClick={() => setZoom(true)} />
+                <button type="button" className="gal-zoom" aria-label={lang === "ar" ? "تكبير" : "Zoom"} onClick={() => setZoom(true)}>
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3M11 8v6M8 11h6" strokeLinecap="round" /></svg>
+                </button>
                 {view.images.length > 1 ? (
                   <>
                     <button type="button" className="gal-nav gal-prev" aria-label={lang === "ar" ? "السابق" : "Précédent"} onClick={() => nextShot(-1)}>‹</button>
                     <button type="button" className="gal-nav gal-next" aria-label={lang === "ar" ? "التالي" : "Suivant"} onClick={() => nextShot(1)}>›</button>
                     <span className="gal-count">{Math.min(shot, view.images.length - 1) + 1}/{view.images.length}</span>
+                    <div className="gal-dots">
+                      {view.images.map((_, i) => (
+                        <button key={i} type="button" className={"gal-dot" + (i === Math.min(shot, view.images.length - 1) ? " on" : "")} aria-label={`${i + 1}`} onClick={() => setShot(i)} />
+                      ))}
+                    </div>
                   </>
                 ) : null}
               </div>
@@ -575,6 +593,20 @@ export default function ProductPage() {
         <div className="sec-h"><h2>{t.rel}</h2></div>
         <div className="grid">{related.map((r) => <ProductCard key={r.id} id={r.id} />)}</div>
       </section>
+
+      {zoom && view.images.length > 0 ? (
+        <div className="gal-lightbox" onClick={() => setZoom(false)} role="dialog" aria-modal="true">
+          <button type="button" className="gal-lb-close" aria-label={lang === "ar" ? "إغلاق" : "Fermer"} onClick={() => setZoom(false)}>×</button>
+          <img className="gal-lb-img" src={view.images[Math.min(shot, view.images.length - 1)]} alt={view.name} onClick={(e) => e.stopPropagation()} />
+          {view.images.length > 1 ? (
+            <>
+              <button type="button" className="gal-nav gal-prev" onClick={(e) => { e.stopPropagation(); nextShot(-1); }} aria-label={lang === "ar" ? "السابق" : "Précédent"}>‹</button>
+              <button type="button" className="gal-nav gal-next" onClick={(e) => { e.stopPropagation(); nextShot(1); }} aria-label={lang === "ar" ? "التالي" : "Suivant"}>›</button>
+              <span className="gal-count">{Math.min(shot, view.images.length - 1) + 1}/{view.images.length}</span>
+            </>
+          ) : null}
+        </div>
+      ) : null}
     </>
   );
 }

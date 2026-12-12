@@ -1252,3 +1252,25 @@ html[data-fs=small] .ph,html[data-fs=small] .pf{zoom:1.0638}
 .gal-thumb>img{width:100%;height:100%;object-fit:cover;display:block}
 .pinfo-desc{max-width:860px}
 @media(max-width:560px){.gal-nav{width:36px;height:36px;font-size:22px}.gal-thumb{width:58px;height:58px}}
+
+/* ===== Galerie : zoom plein écran + points indicateurs ===== */
+.gal-img{cursor:zoom-in}
+.gal-zoom{position:absolute;top:10px;inset-inline-end:10px;width:34px;height:34px;border-radius:999px;border:1px solid var(--bd);background:rgba(255,255,255,.92);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:2;box-shadow:0 2px 8px rgba(0,0,0,.14)}
+.gal-dots{position:absolute;bottom:10px;left:0;right:0;display:flex;justify-content:center;gap:7px;z-index:2}
+.gal-dot{width:8px;height:8px;border-radius:999px;border:none;padding:0;background:rgba(255,255,255,.55);box-shadow:0 0 0 1px rgba(0,0,0,.28);cursor:pointer;transition:transform .15s var(--ease),background .15s var(--ease)}
+.gal-dot.on{background:#fff;transform:scale(1.35)}
+.gal-lightbox{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;padding:24px}
+.gal-lb-img{max-width:96vw;max-height:92vh;object-fit:contain;border-radius:6px}
+.gal-lb-close{position:fixed;top:14px;inset-inline-end:18px;width:44px;height:44px;border-radius:999px;border:none;background:rgba(255,255,255,.16);color:#fff;font-size:30px;line-height:1;cursor:pointer;z-index:1001}
+.gal-lightbox .gal-nav{background:rgba(255,255,255,.18);color:#fff;border:none}
+.gal-lightbox .gal-nav:hover{background:rgba(255,255,255,.3)}
+.gal-lightbox .gal-count{bottom:18px}
+
+/* ===== Indice dimensions d'image par catégorie + brouillon produit ===== */
+.imgspec-note{display:flex;align-items:center;gap:10px;background:var(--tint);border:1px dashed var(--bd);border-radius:10px;padding:9px 12px;margin-bottom:10px;font-size:13px;color:var(--body)}
+.imgspec-ratio{flex:none;width:34px;background:var(--card);border:1.5px solid var(--pri);border-radius:4px}
+.draft-note{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#fff7e6;border:1px solid #f0c36d;border-radius:12px;padding:12px 14px;margin-bottom:14px}
+.draft-note-tx{display:flex;flex-direction:column;gap:2px}
+.draft-note-tx b{font-size:14px}
+.draft-note-tx span{font-size:12.5px;color:var(--mut)}
+.draft-note-actions{display:flex;gap:8px;flex:none}
