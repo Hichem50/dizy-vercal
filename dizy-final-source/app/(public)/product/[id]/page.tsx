@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useLang } from "@/components/LangProvider";
@@ -50,6 +50,8 @@ export default function ProductPage() {
   const [state, setState] = useState<"loading" | "notfound" | CardProduct | null>(mock ? null : "loading");
   const [media, setMedia] = useState<{ images: string[]; videoUrl: string | null; description: string | null; storeVerified: boolean; storeSlug: string | null; fileFormat: string | null; fileSize: string | null; license: string | null; tags: string[]; faq: Faq[]; sampleUrl: string | null; salesCount: number; updatedAt: string | null; tiers: Tier[]; pwywMin: number | null }>({ images: [], videoUrl: null, description: null, storeVerified: false, storeSlug: null, fileFormat: null, fileSize: null, license: null, tags: [], faq: [], sampleUrl: null, salesCount: 0, updatedAt: null, tiers: [], pwywMin: null });
   const [shot, setShot] = useState(0); // image active dans la galerie
+  const touchX = useRef(0); // début du geste de balayage (swipe) dans la galerie
+  const nextShot = (dir: number) => setShot((s) => { const imgs = view?.images ?? []; const n = imgs.length; return n ? (s + dir + n) % n : 0; });
 
   type Review = { rating: number; comment: string | null; sellerReply: string | null; buyerName: string; createdAt: string };
   const [revs, setRevs] = useState<{ average: number; count: number; mine: { rating: number; comment: string | null } | null; reviews: Review[] }>({ average: 0, count: 0, mine: null, reviews: [] });
@@ -186,18 +188,28 @@ export default function ProductPage() {
         <span>{CATS[view.catIndex] ? (lang === "ar" ? CATS[view.catIndex].ar : CATS[view.catIndex].fr) : ""}</span>
       </nav>
       <div className="two">
-        <div className="card" style={{ padding: 12, gap: 10 }}>
+        <div className="card gal-card" style={{ padding: 12, gap: 10 }}>
           {view.images.length > 0 ? (
             <>
-              <div className="cover" style={{ height: 340 }}>
-                <img src={view.images[Math.min(shot, view.images.length - 1)]} alt={view.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+              <div
+                className="gal-main"
+                onTouchStart={(e) => { touchX.current = e.changedTouches[0].clientX; }}
+                onTouchEnd={(e) => { const dx = e.changedTouches[0].clientX - touchX.current; if (Math.abs(dx) > 40) nextShot(dx < 0 ? 1 : -1); }}
+              >
+                <img src={view.images[Math.min(shot, view.images.length - 1)]} alt={view.name} />
+                {view.images.length > 1 ? (
+                  <>
+                    <button type="button" className="gal-nav gal-prev" aria-label={lang === "ar" ? "السابق" : "Précédent"} onClick={() => nextShot(-1)}>‹</button>
+                    <button type="button" className="gal-nav gal-next" aria-label={lang === "ar" ? "التالي" : "Suivant"} onClick={() => nextShot(1)}>›</button>
+                    <span className="gal-count">{Math.min(shot, view.images.length - 1) + 1}/{view.images.length}</span>
+                  </>
+                ) : null}
               </div>
               {view.images.length > 1 ? (
-                <div className="row" style={{ justifyContent: "flex-start", gap: 8, flexWrap: "wrap" }}>
+                <div className="gal-thumbs">
                   {view.images.map((src, i) => (
-                    <button key={i} type="button" onClick={() => setShot(i)} aria-pressed={i === shot}
-                      style={{ width: 60, height: 60, flex: "none", padding: 0, borderRadius: 8, overflow: "hidden", cursor: "pointer", border: i === shot ? "2px solid var(--pk)" : "1px solid var(--bd)", background: "none" }}>
-                      <img src={src} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    <button key={i} type="button" onClick={() => setShot(i)} aria-pressed={i === shot} className={"gal-thumb" + (i === shot ? " on" : "")}>
+                      <img src={src} alt="" />
                     </button>
                   ))}
                 </div>
@@ -282,23 +294,6 @@ export default function ProductPage() {
             <a className="btn o s" href={view.sampleUrl} target="_blank" rel="noopener noreferrer" style={{ alignSelf: "flex-start" }}>
               {lang === "ar" ? "👁 معاينة مجّانيّة" : "👁 Aperçu gratuit"}
             </a>
-          ) : null}
-          {view.description ? (
-            <div style={{ margin: "4px 0 8px" }}>
-              <span className="k" style={{ fontSize: 13, display: "block", marginBottom: 4 }}>{lang === "ar" ? "الوصف" : "Description"}</span>
-              <RichText text={view.description} />
-            </div>
-          ) : null}
-          {view.tags.length > 0 ? (
-            <div className="ptags">{view.tags.map((tg, i) => <span key={i} className="ptag">#{tg}</span>)}</div>
-          ) : null}
-          {view.faq.length > 0 ? (
-            <div className="pfaq">
-              <span className="k" style={{ fontSize: 13, display: "block", marginBottom: 6 }}>{lang === "ar" ? "أسئلة شائعة" : "Questions fréquentes"}</span>
-              {view.faq.map((f, i) => (
-                <details key={i} className="pfaq-i"><summary>{f.q}</summary><p>{f.a}</p></details>
-              ))}
-            </div>
           ) : null}
           {(me?.storeSlug && view.storeSlug && me.storeSlug === view.storeSlug) ? (
             <p className="note" style={{ margin: "4px 0 0", padding: "10px 12px", border: "1px solid var(--bd)", borderRadius: 10, background: "var(--bg)" }}>
@@ -415,6 +410,27 @@ export default function ProductPage() {
           <span className="k">{t.incv}</span>
         </div>
       </div>
+      {(view.description || view.tags.length > 0 || view.faq.length > 0) ? (
+        <div className="card pinfo">
+          {view.description ? (
+            <div className="pinfo-desc">
+              <h2 style={{ fontSize: 18, margin: "0 0 10px" }}>{lang === "ar" ? "الوصف" : "Description"}</h2>
+              <RichText text={view.description} />
+            </div>
+          ) : null}
+          {view.tags.length > 0 ? (
+            <div className="ptags" style={{ marginTop: 12 }}>{view.tags.map((tg, i) => <span key={i} className="ptag">#{tg}</span>)}</div>
+          ) : null}
+          {view.faq.length > 0 ? (
+            <div className="pfaq" style={{ marginTop: 14 }}>
+              <h2 style={{ fontSize: 18, margin: "0 0 8px" }}>{lang === "ar" ? "أسئلة شائعة" : "Questions fréquentes"}</h2>
+              {view.faq.map((f, i) => (
+                <details key={i} className="pfaq-i"><summary>{f.q}</summary><p>{f.a}</p></details>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
       <div className="card">
         <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
           <h2 style={{ margin: 0 }}>{t.rev}</h2>
